@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Plataforma de Diseño — Moonlight</title>
+<title>Moonlight — Design tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -338,6 +338,9 @@ details.help .body{padding:0 11px 9px;font-size:12.5px;line-height:1.55}
 .lib-item .m{font-size:12px;line-height:1.4}
 footer.foot{padding:0 16px 26px;font-size:12px;line-height:1.5}
 .theme-select{min-height:28px;padding:2px 6px;font-size:12.5px;width:138px;max-width:138px}
+.lang-btn{min-width:42px;justify-content:center;font-weight:600;letter-spacing:.04em}
+.inch{white-space:nowrap}
+.mm-note{font-size:.82em;color:var(--muted);font-weight:400;white-space:nowrap}
 /* ---------- arbol colapsable ---------- */
 .tree-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .tree-head .grow{flex:1;min-width:180px}
@@ -361,7 +364,8 @@ footer.foot{padding:0 16px 26px;font-size:12px;line-height:1.5}
   .moon-wrap,.moon-wrap img{width:30px;height:30px}
   .brand .t{font-size:13.5px}
   .btn{padding:3px 9px}
-  .theme-select{width:122px;max-width:122px;font-size:12px}
+  .theme-select{width:106px;max-width:106px;font-size:12px}
+  .lang-btn{min-width:38px;padding:2px 6px}
   .tree-node{margin-left:5px;padding-left:8px}
   .mini-meter{display:none}
   .tree-head .grow{min-width:140px}
@@ -459,6 +463,7 @@ details.help p{margin:6px 0}
     title="Descargar el proyecto abierto como archivo .moon, con opción de incluir las fichas técnicas en ZIP">⬇<span class="hide-sm"> Descargar proyecto</span></button>
   <button class="btn sm ghost" data-action="go-dashboard" title="Proyectos">▦<span class="hide-sm"> Proyectos</span></button>
   <button class="btn sm ghost" data-action="go-config" title="Configuración y biblioteca">⚙<span class="hide-sm"> Configuración</span></button>
+  <button class="btn sm ghost lang-btn" id="btn-lang" data-action="toggle-lang" title="Switch to English" aria-label="Switch to English">EN</button>
   <select class="theme-select" data-theme-select aria-label="Tema de la plataforma" title="Tema: Moonlight (predeterminado), Blue slate, Obscuro o Claro"><option value="moonlight">☾ Moonlight</option><option value="dark">◐ Blue slate</option><option value="muse">● Obscuro</option><option value="light">☀ Claro</option></select>
 </header>
 <main class="wrap" id="app"><p style="color:var(--muted)">Cargando plataforma…</p></main>
@@ -482,13 +487,1479 @@ details.help p{margin:6px 0}
    ================================================================ */
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
+let LANG="es";
+try{const _l=localStorage.getItem("moonlight-lang");if(_l==="en"||_l==="es")LANG=_l}catch(e){}
+const locale=()=>LANG==="en"?"en-US":"es-MX";
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:0};
-const fmt=(v,d=2)=>{const n=num(v);return n.toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d})};
-const fmt0=v=>Math.round(num(v)).toLocaleString("es-MX");
-const fmtMa=v=>num(v).toLocaleString("es-MX",{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmt=(v,d=2)=>{const n=num(v);return n.toLocaleString(locale(),{minimumFractionDigits:d,maximumFractionDigits:d})};
+const fmt0=v=>Math.round(num(v)).toLocaleString(locale());
+const fmtMa=v=>num(v).toLocaleString(locale(),{minimumFractionDigits:0,maximumFractionDigits:2});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const safeUrl=u=>{const t=String(u||"").trim();return /^https?:\/\//i.test(t)?t:""};
+/* ---------------- idioma ES/EN ----------------
+   Español por defecto; la elección se guarda en localStorage con la
+   misma clave que usa policies/index.html, así ambas páginas comparten
+   idioma. La interfaz se genera en español y, si el idioma es inglés,
+   se traduce al renderizar (texto y atributos title/placeholder/
+   aria-label/data-l). Los datos del usuario (valores de campos,
+   textarea) no se tocan; en títulos solo se aplican frases largas de
+   interfaz o coincidencias exactas de nombres por defecto. */
+const I18N_EXACT={
+"Plataforma de Diseño":"Design Platform",
+"Moonlight · Ingeniería de instalaciones especiales":"Moonlight · Special systems engineering",
+"Guardado local":"Saved locally",
+"Guardando…":"Saving…",
+"Sin almacenamiento local":"No local storage",
+"Descargar proyecto":"Download project",
+"Proyectos":"Projects",
+"Configuración":"Settings",
+"Descargar el proyecto abierto como archivo .moon, con opción de incluir las fichas técnicas en ZIP":"Download the open project as a .moon file, with the option to include datasheets in a ZIP",
+"Configuración y biblioteca":"Settings and library",
+"Tema de la plataforma":"Platform theme",
+"Tema: Moonlight (predeterminado), Blue slate, Obscuro o Claro":"Theme: Moonlight (default), Blue slate, Dark or Light",
+"● Obscuro":"● Dark",
+"☀ Claro":"☀ Light",
+"Cargando plataforma…":"Loading platform…",
+"Moonlight · Plataforma de Diseño. Los cálculos siguen métodos genéricos de la industria:":"Moonlight · Design Platform. Calculations follow generic industry methods:",
+"caída de tensión punto a punto 24 VDC, pérdidas de cable en voceo distribuido, baterías NFPA 72 por equipo":"point-to-point 24 VDC voltage drop, cable losses in distributed voice evacuation, NFPA 72 batteries per device",
+"y ocupación de canalizaciones Tabla 4 NOM/NEC. Verificar siempre contra la ficha técnica del fabricante":"and Table 4 NOM/NEC raceway fill. Always verify against the manufacturer's datasheet",
+"y la normativa vigente del proyecto.":"and the project's current regulations.",
+"Aumentar":"Increase",
+"Disminuir":"Decrease",
+"Proyectos de":"Design",
+"diseño":"projects",
+"Dashboard de cálculo para instalaciones especiales: detección de humo y alarmas":"Calculation dashboard for special systems: smoke detection and alarms",
+"(equipos, 24 VDC, voceo y baterías por equipo), voz y datos, CCTV, control de accesos, BMS y audio/video,":"(equipment, 24 VDC, voice evacuation and batteries per device), voice and data, CCTV, access control, BMS and audio/video,",
+"con canalizaciones y fichas técnicas por especialidad en cada proyecto.":"with raceways and datasheets by specialty in every project.",
+"Los datos viven en este navegador":"Data lives in this browser",
+"(almacenamiento local persistente, no caché): la plataforma es compartible como link y no depende de ninguna cuenta.":"(persistent local storage, not cache): the platform can be shared as a link and does not depend on any account.",
+"Cada proyecto puede descargarse como":"Each project can be downloaded as a lightweight",
+"archivo de proyecto .moon":" .moon project file",
+"ligero, o como":" , or as a",
+"ZIP con el .moon y sus fichas técnicas clasificadas por especialidad":"ZIP with the .moon file and its datasheets classified by specialty",
+", para respaldarlo, compartirlo o abrirlo en otra computadora con «Importar proyecto».":", to back it up, share it or open it on another computer with “Import project”.",
+"Opcionalmente, cada usuario puede conectar su":"Optionally, each user can connect their",
+"y subir o bajar proyectos manualmente.":"and upload or download projects manually.",
+"＋ Nuevo proyecto":"＋ New project",
+"Cargar un archivo de proyecto .moon, o un ZIP con fichas":"Load a .moon project file, or a ZIP with datasheets",
+"⬆ Importar proyecto (.moon / ZIP)":"⬆ Import project (.moon / ZIP)",
+"Buscar proyecto, cliente, ubicación…":"Search project, client, location…",
+"Aún no hay proyectos en este navegador":"No projects in this browser yet",
+"Crear un proyecto nuevo o importar un archivo de proyecto .moon (o ZIP con fichas) descargado de esta plataforma.":"Create a new project or import a .moon project file (or ZIP with datasheets) downloaded from this platform.",
+"El proyecto nuevo incluye ejemplos editables y genéricos de equipos (panel, fuente y amplificador), 24 VDC, voceo, baterías por equipo y canalizaciones.":"The new project includes editable generic examples of equipment (panel, power supply and amplifier), 24 VDC, voice evacuation, batteries per device and raceways.",
+"＋ Crear proyecto":"＋ Create project",
+"⬆ Importar archivo":"⬆ Import file",
+"Probar con otro término de búsqueda.":"Try another search term.",
+"Equipos":"Equipment",
+"Caída de tensión 24 VDC":"24 VDC voltage drop",
+"Voceo":"Voice evacuation",
+"Baterías":"Batteries",
+"Canalizaciones":"Raceways",
+"Fichas técnicas":"Datasheets",
+"Resumen":"Summary",
+"← Proyectos":"← Projects",
+
+"⬇ Descargar proyecto":"⬇ Download project",
+"Descargar el archivo de proyecto .moon, con opción de incluir las fichas técnicas en ZIP":"Download the .moon project file, with the option to include datasheets in a ZIP",
+"Nombre del proyecto":"Project name",
+"Cliente":"Client",
+"Ubicación":"Location",
+"Descripción":"Description",
+"Vista global de fichas agrupadas por especialidad":"Global view of datasheets grouped by specialty",
+"Agregar especialidad":"Add specialty",
+"＋ Especialidad":"＋ Specialty",
+"Fichas agrupadas por especialidad":"Datasheets grouped by specialty",
+"Cada especialidad tiene su propio apartado en su pestaña":"Each specialty has its own section in its tab",
+"Eliminar especialidad":"Delete specialty",
+"incluye el cálculo completo de":"includes the full calculation of",
+"canalizaciones":"raceways",
+"(bandeja portacables y tuberías) y su propio apartado de":"(cable tray and conduits) and its own section of",
+"fichas técnicas":"datasheets",
+".":".",
+"Ir a canalizaciones":"Go to raceways",
+"Subir":"Move up",
+"Bajar":"Move down",
+"Duplicar":"Duplicate",
+"Eliminar":"Delete",
+"Expandir todo":"Expand all",
+"Colapsar todo":"Collapse all",
+"Panel":"Panel",
+"Fuente remota":"Remote power supply",
+"Amplificador":"Amplifier",
+"Detección":"Detection",
+"Comunicación de bomberos":"Firefighters' communication",
+"Detección y voceo":"Detection and voice evacuation",
+"Otro":"Other",
+"Banco propio del equipo":"Device's own battery bank",
+"Marca":"Brand",
+"Modelo":"Model",
+"Cant.":"Qty.",
+"mA standby (c/u)":"Standby mA (each)",
+"mA alarma (c/u)":"Alarm mA (each)",
+"Total standby":"Standby total",
+"Total alarma":"Alarm total",
+"Notas":"Notes",
+"Sin módulos/tarjetas. Agregar las tarjetas que componen el equipo":"No modules/cards. Add the cards that make up the device",
+"(CPU, tarjeta de lazo, tarjeta NAC, display, fuente/cargador, amplificador interno…) con sus consumos de ficha técnica:":"(CPU, loop card, NAC card, display, power supply/charger, internal amplifier…) with their datasheet current draws:",
+"alimentan directamente su cálculo de baterías.":"they feed directly into its battery calculation.",
+"Guardar este módulo en el catálogo reutilizable":"Save this module to the reusable catalog",
+"Módulos del equipo":"Device modules",
+"＋ Agregar módulo/tarjeta":"＋ Add module/card",
+"Consumos por unidad según ficha técnica; el total entra a Baterías de este equipo.":"Per-unit current draws per datasheet; the total goes into this device's Batteries.",
+"Etiqueta / nombre":"Label / name",
+"Panel de detección P-01":"Detection panel P-01",
+"Cuarto eléctrico, nivel 1":"Electrical room, level 1",
+"Función del equipo en el sistema":"Device's function in the system",
+"Voltaje de operación (VDC)":"Operating voltage (VDC)",
+"Alimentación AC":"AC power",
+"Listado / aprobación":"Listing / approval",
+"Protección (NEMA/IP)":"Protection (NEMA/IP)",
+"Temperatura de operación":"Operating temperature",
+"0 a 49 °C":"0 to 49 °C",
+"Tipo de panel":"Panel type",
+"Nº máximo de lazos":"Max. number of loops",
+"Detectores máx. por lazo":"Max. detectors per loop",
+"Módulos máx. por lazo":"Max. modules per loop",
+"Dispositivos máx. totales por lazo (opcional)":"Max. total devices per loop (optional)",
+"Puntos máximos totales":"Max. total points",
+"Potencia de voceo disponible (W, 0 = sin voceo)":"Available voice evacuation power (W, 0 = no voice evacuation)",
+"Amperaje máximo total NAC (A)":"Max. total NAC current (A)",
+"Amperaje máximo por NAC (A)":"Max. current per NAC (A)",
+"Voltaje inicial 24VDC (V, batería baja)":"Initial 24VDC voltage (V, low battery)",
+"Marca de cable NAC":"NAC cable brand",
+"Tipo de cable NAC":"NAC cable type",
+"Potencia disponible (W)":"Available power (W)",
+"Ancho (mm, opcional)":"Width (mm, optional)",
+"Alto (mm, opcional)":"Height (mm, optional)",
+"Fondo (mm, opcional)":"Depth (mm, optional)",
+"Gabinete / caja de baterías":"Battery cabinet / box",
+"Interno, externo BB-…":"Internal, external BB-…",
+"Capacidad del cargador (A, opcional)":"Charger capacity (A, optional)",
+"Batería máxima soportada (Ah, opcional)":"Max. supported battery (Ah, optional)",
+"Observaciones de diseño, interfaces, red, etc.":"Design notes, interfaces, network, etc.",
+"Subir en el registro":"Move up in the registry",
+"Bajar en el registro":"Move down in the registry",
+"Editar ficha":"Edit record",
+"Guardar la ficha como plantilla reutilizable":"Save the record as a reusable template",
+"☆ Catálogo":"☆ Catalog",
+"panel(es)":"panel(s)",
+"fuente(s) remota(s)":"remote power supply(ies)",
+"amplificador(es)":"amplifier(s)",
+"＋ Panel":"＋ Panel",
+"＋ Fuente remota":"＋ Remote power supply",
+"＋ Amplificador":"＋ Amplifier",
+"＋ Desde catálogo":"＋ From catalog",
+"¿Cómo se organiza? (registro único de equipos)":"How is it organized? (single equipment registry)",
+"Todos los equipos de la especialidad se crean":"All equipment in the specialty is created",
+"una sola vez":"only once",
+"aquí: paneles (detección, voceo, comunicación de bomberos…),":"here: panels (detection, voice evacuation, firefighters' communication…),",
+"fuentes remotas de poder y amplificadores, cada uno con su ficha y sus":"remote power supplies and amplifiers, each with its record and its",
+"módulos/tarjetas":"modules/cards",
+". Las demás pestañas son vistas de este mismo registro:":". The other tabs are views of this same registry:",
+"Caída de tensión 24 VDC:":"24 VDC voltage drop:",
+"paneles + fuentes remotas, con sus NAC y dispositivos.":"panels + remote power supplies, with their NACs and devices.",
+"Voceo:":"Voice evacuation:",
+"paneles + amplificadores, con sus circuitos de bocinas.":"panels + amplifiers, with their speaker circuits.",
+"Baterías:":"Batteries:",
+"todos los equipos, cada uno con":"all equipment, each with",
+"su propio banco":"its own bank",
+": el panel de detección lleva sus baterías,":": the detection panel has its own batteries,",
+"cada fuente remota las suyas, el panel de bomberos las suyas, y así con cada equipo.":"each remote power supply its own, the firefighters' panel its own, and so on for each device.",
+"Crear un equipo desde cualquier vista lo agrega a este registro y aparece en las demás vistas que correspondan.":"Creating a device from any view adds it to this registry and it appears in the other applicable views.",
+"Editar su ficha o sus módulos aquí actualiza también su cálculo de baterías.":"Editing its record or modules here also updates its battery calculation.",
+"Sin equipos registrados":"No equipment registered",
+"Agregar el primer panel, fuente remota o amplificador del proyecto. Después aparecerá automáticamente":"Add the project's first panel, remote power supply or amplifier. It will then appear automatically",
+"en Caída de tensión, Voceo y/o Baterías según su tipo.":"in Voltage drop, Voice evacuation and/or Batteries depending on its type.",
+"＋ Agregar panel":"＋ Add panel",
+"Ver sus baterías":"View its batteries",
+"Módulos / tarjetas que componen el equipo":"Modules / cards that make up the device",
+"Standby":"Standby",
+"Alarma":"Alarm",
+"Paneles + fuentes remotas del registro de Equipos":"Panels + remote power supplies from the Equipment registry",
+"V inicial":"Initial V",
+"Mínimo en dispositivo":"Minimum at device",
+"¿Cómo se calcula? (método punto a punto, genérico)":"How is it calculated? (generic point-to-point method)",
+"Es el método genérico de caída de tensión punto a punto usado en la industria para circuitos NAC de 24 VDC:":"This is the generic point-to-point voltage drop method used in the industry for 24 VDC NAC circuits:",
+"por defecto) y en cada tramo el voltaje baja según la distancia,":"by default) and on each segment the voltage drops according to distance,",
+"la corriente acumulada de los dispositivos que quedan aguas abajo y la resistencia del cable ida y vuelta:":"the accumulated current of the devices downstream and the round-trip cable resistance:",
+"Cada columna es un calibre (10 a 18 AWG) con la resistencia de la marca/tipo de cable elegidos en la ficha del equipo;":"Each column is a gauge (10 to 18 AWG) with the resistance of the cable brand/type chosen in the device record;",
+"la celda se pone":"the cell turns",
+"roja":"red",
+"y":"and",
+"verde":"green",
+"si cumple. Las resistencias y umbrales se ajustan en Configuración.":"if it passes. Resistances and thresholds are adjusted in Settings.",
+"Lo específico de cada fabricante son solo los consumos de sus dispositivos y las tablas de resistencia del cable.":"What is manufacturer-specific is only their devices' current draws and the cable resistance tables.",
+"Sin paneles ni fuentes remotas":"No panels or remote power supplies",
+"Agregar un panel o una fuente remota (p. ej. una de 4 NAC, 6 A totales, 1.5 A por NAC) y capturar sus dispositivos por circuito.":"Add a panel or a remote power supply (e.g. one with 4 NACs, 6 A total, 1.5 A per NAC) and enter its devices per circuit.",
+"El equipo queda registrado en Equipos y también aparece en Baterías con su propio banco.":"The device is registered in Equipment and also appears in Batteries with its own bank.",
+"Sobrecarga del equipo":"Device overload",
+"NAC sobre su límite":"NAC over its limit",
+"Sin calibre viable":"No viable gauge",
+"Carga alta":"High load",
+"Sin alertas":"No alerts",
+"Carga total del equipo":"Total device load",
+"Este equipo aún no tiene circuitos NAC. Agregarlos desde «Editar ficha» (número de NAC) para capturar dispositivos aquí.":"This device has no NAC circuits yet. Add them from “Edit record” (number of NACs) to enter devices here.",
+"Sin dispositivos":"No devices",
+"Consumo mA":"Current draw mA",
+"Candelas":"Candelas",
+"Distancia m":"Distance m",
+"Sin dispositivos en este NAC. Agregar desde el catálogo o crear uno nuevo.":"No devices on this NAC. Add from the catalog or create a new one.",
+"Distancia desde el dispositivo anterior (o desde la fuente en el primero)":"Distance from the previous device (or from the power supply for the first one)",
+"Guardar estos parámetros en el catálogo reutilizable":"Save these parameters to the reusable catalog",
+"＋ Dispositivo nuevo":"＋ New device",
+"La distancia es desde el dispositivo anterior (el primero, desde la fuente). Todo es editable en línea.":"Distance is from the previous device (the first one, from the power supply). Everything is editable inline.",
+"Voceo · pérdidas de cable":"Voice evacuation · cable losses",
+"Paneles + amplificadores del registro de Equipos":"Panels + amplifiers from the Equipment registry",
+"¿Cómo se calcula? (sistema distribuido, genérico)":"How is it calculated? (generic distributed system)",
+"Es la física genérica de las líneas de audio distribuidas: cada bocina es una impedancia":"This is the generic physics of distributed audio lines: each speaker is an impedance",
+"y el cálculo regresa desde la última bocina sumando la resistencia de cada tramo":"and the calculation works back from the last speaker, adding the resistance of each segment",
+"(ida y vuelta) en serie con las bocinas en paralelo. De ahí salen el voltaje real en cada bocina, la atenuación":"(round trip) in series with the speakers in parallel. From that come the actual voltage at each speaker, the accumulated",
+"acumulada en dB, la potencia efectiva y el SPL a la distancia objetivo:":"attenuation in dB, the effective power and the SPL at the target distance:",
+"Cada bocina puede tener su propio tap y cada equipo (panel con voceo o amplificador) agrupa varios circuitos.":"Each speaker can have its own tap and each device (panel with voice evacuation or amplifier) groups several circuits.",
+"De cada bocina solo se captura":"For each speaker only",
+"una distancia: el tramo desde la bocina anterior":"one distance is entered: the segment from the previous speaker",
+"(en la primera, desde el amplificador);":"(for the first one, from the amplifier);",
+"la columna de distancia acumulada es la suma de esos tramos, es decir, la distancia de esa bocina hasta el amplificador, y se calcula sola.":"the accumulated distance column is the sum of those segments, that is, the distance from that speaker to the amplifier, and it is calculated automatically.",
+"La ocupación del equipo es la suma de taps entre su potencia disponible: ámbar arriba de 80%, roja arriba de 100%.":"Device loading is the sum of taps divided by its available power: amber above 80%, red above 100%.",
+"Sin paneles ni amplificadores":"No panels or amplifiers",
+"Agregar un panel con voceo o un amplificador con su potencia disponible y capturar sus circuitos de bocinas.":"Add a panel with voice evacuation or an amplifier with its available power and enter its speaker circuits.",
+"Definir potencia en su ficha":"Set power in its record",
+"Sobrecargado":"Overloaded",
+"Ocupación alta":"High loading",
+"＋ Circuito de voceo":"＋ Voice evacuation circuit",
+"Ocupación del equipo":"Device loading",
+"Este equipo aún no tiene circuitos de voceo. Agregar el primero con «＋ Circuito de voceo».":"This device has no voice evacuation circuits yet. Add the first one with “＋ Voice evacuation circuit”.",
+"Sin bocinas":"No speakers",
+"Nombre del circuito":"Circuit name",
+"Voltaje de línea (V)":"Line voltage (V)",
+"Calibre del cable":"Cable gauge",
+"Sensibilidad (dB @1W/1m)":"Sensitivity (dB @1W/1m)",
+"Distancia a objetivo (m)":"Distance to target (m)",
+"Tap: potencia que la bocina toma de la línea (W)":"Tap: power the speaker draws from the line (W)",
+"Dist. desde anterior m":"Dist. from previous m",
+"Distancia desde la bocina anterior (m); en la primera bocina, desde el amplificador":"Distance from the previous speaker (m); for the first speaker, from the amplifier",
+"Acum. desde amp. m":"Accum. from amp. m",
+"Distancia acumulada desde el amplificador (m): suma de los tramos, se calcula sola":"Accumulated distance from the amplifier (m): sum of segments, calculated automatically",
+"Voltaje V":"Voltage V",
+"Voltaje real en la bocina (V)":"Actual voltage at the speaker (V)",
+"Aten. dB":"Atten. dB",
+"Atenuación acumulada hasta esta bocina (dB)":"Accumulated attenuation to this speaker (dB)",
+"Pot. ef. W":"Eff. power W",
+"Potencia efectiva que recibe la bocina (W)":"Effective power received by the speaker (W)",
+"SPL a la distancia objetivo (dB)":"SPL at the target distance (dB)",
+"Sin bocinas en este circuito.":"No speakers on this circuit.",
+"Bocina":"Speaker",
+"Distancia desde el amplificador hasta esta bocina (m)":"Distance from the amplifier to this speaker (m)",
+"Distancia desde la bocina anterior hasta esta bocina (m)":"Distance from the previous speaker to this speaker (m)",
+"Distancia acumulada desde el amplificador: suma de tramos":"Accumulated distance from the amplifier: sum of segments",
+"＋ Agregar bocina":"＋ Add speaker",
+"Eliminar circuito":"Delete circuit",
+"La distancia de cada bocina es desde la anterior (la primera, desde el amplificador); la acumulada se suma sola.":"Each speaker's distance is from the previous one (the first, from the amplifier); the accumulated distance adds up automatically.",
+"Reporte del circuito:":"Circuit report:",
+"¿Cómo se calcula? (NFPA 72, explicado parámetro por parámetro)":"How is it calculated? (NFPA 72, explained parameter by parameter)",
+"La idea general.":"The general idea.",
+"Cuando se va la energía comercial (AC), cada equipo debe seguir operando con su banco de baterías:":"When commercial power (AC) fails, each device must keep operating on its battery bank:",
+"primero en":"first in",
+"standby":"standby",
+"(vigilancia normal, sin alarma) durante muchas horas, y al final en":"(normal supervision, no alarm) for many hours, and finally in",
+"alarma":"alarm",
+"(sirenas, estrobos, voceo)":"(horns, strobes, voice evacuation)",
+"durante unos minutos. El cálculo suma la energía de ambos periodos y la compara contra la capacidad de la batería elegida.":"for a few minutes. The calculation adds the energy of both periods and compares it against the capacity of the selected battery.",
+"Cada equipo lleva su propio banco":"Each device has its own bank",
+"—el panel de detección, cada fuente remota, el panel de voceo, el de comunicación de bomberos,":"—the detection panel, each remote power supply, the voice evacuation panel, the firefighters' communication panel,",
+"cada amplificador— porque están en gabinetes y ubicaciones distintas y cada uno tiene su propio cargador; por eso aquí aparece una ficha por equipo.":"each amplifier—because they are in different cabinets and locations and each has its own charger; that is why there is one record per device here.",
+"La fórmula":"The formula",
+"(método estándar NFPA 72):":"(standard NFPA 72 method):",
+"Ah requeridos =":"Required Ah =",
+"donde las corrientes son la suma de todo lo que alimenta ese equipo en cada estado.":"where the currents are the sum of everything that device powers in each state.",
+"Corriente en standby (mA):":"Standby current (mA):",
+"lo que el equipo consume en vigilancia normal: su electrónica y módulos/tarjetas, los dispositivos":"what the device draws under normal supervision: its electronics and modules/cards, the loop devices",
+"de los lazos en reposo y salidas auxiliares activas. Los NAC de notificación consumen casi nada en standby (solo supervisión), por eso su fila parte de 0.":"at rest and active auxiliary outputs. Notification NACs draw almost nothing in standby (supervision only), so their row starts at 0.",
+"Se toma de la ficha técnica de cada componente («standby / quiescent current»).":"It comes from each component's datasheet (“standby / quiescent current”).",
+"Corriente en alarma (mA):":"Alarm current (mA):",
+"lo que consume con el sistema en alarma: módulos en su estado activo, lazos con dispositivos en alarma,":"what it draws with the system in alarm: modules in their active state, loops with devices in alarm,",
+"todos los NAC sonando/iluminando a la vez y auxiliares energizados. Es mucho mayor que la de standby, pero dura minutos, no horas.":"all NACs sounding/flashing at once and energized auxiliaries. It is much higher than standby, but it lasts minutes, not hours.",
+"Horas en standby:":"Standby hours:",
+"tiempo que debe aguantar sin AC antes de la alarma. El criterio típico NFPA 72 es":"time it must hold without AC before the alarm. The typical NFPA 72 criterion is",
+"(en algunos sistemas de voceo/evacuación o por requisito local pueden pedirse más; es editable por equipo).":"(some voice evacuation systems or local requirements may call for more; it is editable per device).",
+"Minutos en alarma:":"Alarm minutes:",
+"duración de la alarma al final del periodo de standby. Típico:":"alarm duration at the end of the standby period. Typical:",
+"en detección;":"for detection;",
+"en voceo/evacuación por voz suelen pedirse":"for voice evacuation",
+". Editable por equipo.":". Editable per device.",
+"Factor de seguridad (derating), típico 1.25:":"Safety factor (derating), typical 1.25:",
+"reserva del 25% porque la batería envejece, pierde capacidad con la temperatura":"a 25% reserve because batteries age, lose capacity with temperature",
+"y no debe descargarse al 100%. Sin este factor, una batería que hoy «alcanza justo» dejaría de cumplir en pocos años.":"and should not be discharged 100%. Without this factor, a battery that “just barely” works today would stop passing within a few years.",
+"Ah (amperios-hora):":"Ah (ampere-hours):",
+"la «cantidad de energía» del banco. Como el standby dura 24 h y la alarma minutos, casi siempre manda el standby:":"the bank's “amount of energy”. Since standby lasts 24 h and alarm only minutes, standby almost always dominates:",
+"por ejemplo, 2.561 A × 24 h = 61.5 Ah, mientras 3.953 A × 5 min = 0.33 Ah; con el factor 1.25 resultan 77.24 Ah requeridos.":"for example, 2.561 A × 24 h = 61.5 Ah, while 3.953 A × 5 min = 0.33 Ah; with the 1.25 factor that gives 77.24 Ah required.",
+"Banco de 24 V = dos baterías de 12 V en serie:":"24 V bank = two 12 V batteries in series:",
+"en serie se suma el voltaje (12 + 12 = 24 V) pero":"in series the voltage adds up (12 + 12 = 24 V) but",
+"la capacidad Ah no se suma":"the Ah capacity does not add up",
+": dos baterías de 12 V / 100 Ah en serie forman un banco de 24 V / 100 Ah (no 200 Ah). Por eso la «batería elegida» es la capacidad de cada batería de 12 V del par.":": two 12 V / 100 Ah batteries in series form a 24 V / 100 Ah bank (not 200 Ah). That is why the “selected battery” is the capacity of each 12 V battery in the pair.",
+"En paralelo sí se sumaría el Ah, pero solo debe hacerse si el fabricante del equipo lo permite expresamente.":"In parallel the Ah would add up, but that should only be done if the device manufacturer expressly allows it.",
+"Batería elegida y PASS/FAIL:":"Selected battery and PASS/FAIL:",
+"se elige el tamaño comercial igual o mayor a los Ah requeridos (la plataforma sugiere el mínimo que cumple).":"choose the commercial size equal to or larger than the required Ah (the platform suggests the minimum that passes).",
+"PASS si la elegida ≥ requerida; el % de uso indica qué tan justa queda. Verificar además que el gabinete y el cargador del equipo acepten ese tamaño":"PASS if the selected one ≥ required; the % used shows how tight it is. Also verify that the device cabinet and charger accept that size",
+"(campo «Batería máxima soportada» en su ficha).":"(“Max. supported battery” field in its record).",
+"Cargador y recarga en 48 h:":"Charger and 48 h recharge:",
+"tras una descarga, el cargador debe reponer el banco en máximo 48 h sin dejar de alimentar el standby:":"after a discharge, the charger must replenish the bank within 48 h while still powering standby:",
+"Si la capacidad del cargador (campo opcional en la ficha del equipo)":"If the charger capacity (optional field in the device record)",
+"es menor, se avisa: haría falta un cargador mayor o un banco más chico.":"is lower, a warning is shown: a larger charger or a smaller bank would be needed.",
+"De dónde salen las cargas:":"Where the loads come from:",
+"los":"the",
+"módulos/tarjetas":"modules/cards",
+"vienen de la ficha del equipo en Equipos (editarlos ahí o aquí es lo mismo);":"come from the device record in Equipment (editing them there or here is the same);",
+"cada":"each",
+"lazo":"loop",
+"se calcula con uno de dos criterios, que queda documentado en su ficha:":"is calculated with one of two criteria, documented in its record:",
+"por dispositivos (carga real)":"by devices (actual load)",
+", sumando cantidad × consumo unitario standby/alarma de cada tipo de dispositivo del lazo (detectores, módulos, otros; consumos de su ficha técnica,":", adding quantity × per-unit standby/alarm draw for each loop device type (detectors, modules, others; draws from their datasheets,",
+"con valores genéricos de referencia editables: detector 0.3 mA y módulo 1.0 mA en standby), o":"with editable generic reference values: detector 0.3 mA and module 1.0 mA in standby), or",
+"peor escenario (lazo lleno)":"worst case (full loop)",
+", con un consumo estándar por lazo editable (por defecto 300 mA en standby y 400 mA en alarma) y las cantidades llenas a la capacidad máxima":", with an editable standard per-loop draw (default 300 mA standby and 400 mA alarm) and quantities filled to the configured maximum capacity",
+"configurada (por defecto 159 detectores y 159 módulos por lazo, ajustable en la ficha del panel y en cada lazo).":"(default 159 detectors and 159 modules per loop, adjustable in the panel record and on each loop).",
+"La carga real dimensiona según el diseño; el peor escenario deja reserva para crecimiento. Los":"The actual load sizes to the design; the worst case leaves reserve for growth. The",
+"circuitos NAC/voceo":"NAC/voice evacuation circuits",
+"toman como":"take as an",
+"referencia editable la carga real capturada en Caída de tensión (suma de mA en alarma) o en Voceo (estimación: watts de taps ÷ voltaje del banco);":"editable reference the actual load entered in Voltage drop (sum of alarm mA) or in Voice evacuation (estimate: tap watts ÷ bank voltage);",
+"y en":"and under",
+"auxiliares":"auxiliaries",
+"va todo lo demás que el equipo alimente (salidas AUX, relés, comunicadores, etc.).":"goes everything else the device powers (AUX outputs, relays, communicators, etc.).",
+"Los consumos exactos siempre salen de la ficha técnica y del cálculo de baterías del fabricante de cada equipo;":"Exact current draws always come from the datasheet and the battery calculation of each device's manufacturer;",
+"este método genérico sirve para dimensionar y verificar, y los parámetros por defecto (24 h, 5 min, ×1.25) se ajustan por equipo según el criterio del proyecto.":"this generic method is for sizing and verification, and the default parameters (24 h, 5 min, ×1.25) are adjusted per device according to the project criteria.",
+"Por dispositivos · carga real":"By devices · actual load",
+"Peor escenario · lazo lleno":"Worst case · full loop",
+"Dispositivos por lazo contra su capacidad máxima":"Devices per loop vs. its maximum capacity",
+"Detectores":"Detectors",
+"Módulos":"Modules",
+"Otros":"Others",
+"Total":"Total",
+"Lazo":"Loop",
+"⚠ Excede capacidad":"⚠ Exceeds capacity",
+"Lazo 1 · Nivel 1":"Loop 1 · Level 1",
+"Cantidad de lazos idénticos":"Number of identical loops",
+"Criterio de cálculo":"Calculation criterion",
+"Por dispositivos (carga real)":"By devices (actual load)",
+"Peor escenario (lazo lleno)":"Worst case (full loop)",
+"Categoría":"Category",
+"Cantidad / lazo":"Quantity / loop",
+"Sin tipos de dispositivo. Agregar detectores, módulos u otros dispositivos del lazo con su consumo unitario de ficha técnica.":"No device types. Add detectors, modules or other loop devices with their per-unit datasheet draw.",
+"Detector":"Detector",
+"Módulo":"Module",
+"Guardar este tipo de dispositivo en el catálogo reutilizable":"Save this device type to the reusable catalog",
+"＋ Tipo de dispositivo":"＋ Device type",
+"Cantidades a capacidad máxima ✓":"Quantities at maximum capacity ✓",
+"Cantidades registradas por debajo de la capacidad máxima":"Recorded quantities below maximum capacity",
+"Consumo estándar standby (mA / lazo)":"Standard standby draw (mA / loop)",
+"Consumo estándar en alarma (mA / lazo)":"Standard alarm draw (mA / loop)",
+"Pone detectores y módulos a su capacidad máxima y aplica el consumo estándar por defecto (300 mA standby / 400 mA alarma)":"Sets detectors and modules to their maximum capacity and applies the default standard draw (300 mA standby / 400 mA alarm)",
+"Llenar a capacidad máxima":"Fill to maximum capacity",
+"Baterías por equipo":"Batteries per device",
+"Cada equipo con su propio banco":"Each device with its own bank",
+"Agregar paneles, fuentes remotas y amplificadores en Equipos (o desde aquí): cada uno aparecerá con su propio cálculo y banco de baterías.":"Add panels, remote power supplies and amplifiers in Equipment (or from here): each will appear with its own calculation and battery bank.",
+"Resumen de bancos de baterías":"Battery bank summary",
+"Equipo":"Device",
+"Tipo":"Type",
+"Ah requeridos":"Required Ah",
+"Batería elegida":"Selected battery",
+"Uso":"Usage",
+"Estado":"Status",
+"Cargador":"Charger",
+"Excede máx. soportada":"Exceeds max. supported",
+"Cargador insuficiente":"Insufficient charger",
+"PASS · falta consumo base":"PASS · base draw missing",
+"sin dato":"no data",
+"Ver ficha":"View record",
+"Ah requeridos ya incluyen el factor de seguridad de cada equipo.":"Required Ah already include each device's safety factor.",
+"La batería elegida es la capacidad de cada batería de 12 V del banco en serie.":"The selected battery is the capacity of each 12 V battery in the series bank.",
+"Limpiar ejemplo":"Clear example",
+"Módulos":"Modules",
+"Lazos":"Loops",
+"Auxiliares":"Auxiliaries",
+"Ejemplo genérico editable: sustituir módulos, lazos, NAC y auxiliares por los consumos reales de la ficha técnica del equipo.":"Editable generic example: replace modules, loops, NACs and auxiliaries with the actual draws from the device datasheet.",
+"Horas en standby":"Standby hours",
+"Minutos en alarma":"Alarm minutes",
+"Factor de seguridad (derating)":"Safety factor (derating)",
+"Voltaje del banco (VDC)":"Bank voltage (VDC)",
+"Batería elegida (Ah c/u)":"Selected battery (Ah each)",
+"…o capacidad manual (Ah c/u)":"…or manual capacity (Ah each)",
+"Corriente standby":"Standby current",
+"Corriente en alarma":"Alarm current",
+"Módulos / tarjetas del equipo":"Device modules / cards",
+"desde su ficha en Equipos":"from its record in Equipment",
+"Lazos de detección":"Detection loops",
+"Sin lazos capturados. Agregar un lazo y elegir su criterio:":"No loops entered. Add a loop and choose its criterion:",
+"por dispositivos (carga real) o peor escenario (lazo lleno).":"by devices (actual load) or worst case (full loop).",
+"＋ Agregar lazo":"＋ Add loop",
+"Cada lazo documenta su criterio; ambos alimentan igual el total standby/alarma del banco.":"Each loop documents its criterion; both feed the bank's standby/alarm total the same way.",
+"Circuitos NAC / voceo":"NAC / voice evacuation circuits",
+"↻ Usar carga actual en todos":"↻ Use current load on all",
+"Circuito":"Circuit",
+"Origen":"Source",
+"Referencia actual":"Current reference",
+"Sin circuitos NAC/voceo en este equipo.":"No NAC/voice evacuation circuits on this device.",
+"Manual":"Manual",
+"captura manual":"manual entry",
+"del equipo":"from device",
+"Esta fila sigue al circuito del equipo; se quita al eliminar el circuito":"This row follows the device circuit; it is removed when the circuit is deleted",
+"Sustituir mA alarma por la carga actual del circuito":"Replace alarm mA with the circuit's current load",
+"↻ Usar":"↻ Use",
+"＋ Fila manual NAC/auxiliar de notificación":"＋ Manual NAC/notification auxiliary row",
+"Cantidad":"Quantity",
+"Sin auxiliares: salidas AUX, relés, comunicadores, anunciadores remotos, etc.":"No auxiliaries: AUX outputs, relays, communicators, remote annunciators, etc.",
+"＋ Agregar auxiliar":"＋ Add auxiliary",
+"Base de cálculo (Tabla 4 NOM/NEC)":"Calculation basis (Table 4 NOM/NEC)",
+"Área de cada cable":"Area of each cable",
+"con su diámetro exterior; áreas de tubería de la Tabla 4":"with its outside diameter; conduit areas from Table 4",
+"(EMT, IMC, PVC ligero, PVC cédula 40 y FMC) con ocupación del 40% para más de 2 conductores por defecto.":"(EMT, IMC, lightweight PVC, Schedule 40 PVC and FMC) with 40% fill for more than 2 conductors by default.",
+"En bandeja, la capacidad ajustada es ancho × peralte útil × % de ocupación según el tipo.":"For tray, adjusted capacity is width × usable depth × % fill according to type.",
+"Todas las tablas se editan en Configuración.":"All tables are edited in Settings.",
+"1 · Bandeja portacables":"1 · Cable tray",
+"Se capturan los cables que correrán por la bandeja; el área total se compara contra la capacidad ajustada.":"Enter the cables that will run in the tray; total area is compared against adjusted capacity.",
+"Tipo de cable":"Cable type",
+"No. de parte":"Part No.",
+"Pares/fibras":"Pairs/fibers",
+"Calibre":"Gauge",
+"Área mm²":"Area mm²",
+"Área total mm²":"Total area mm²",
+"Área total de cableado":"Total cabling area",
+"＋ Agregar cable":"＋ Add cable",
+"Tipo de bandeja":"Tray type",
+"Fondo sólido":"Solid bottom",
+"Escalerilla":"Ladder",
+"Malla":"Wire mesh",
+"Organizador":"Organizer",
+"Peralte (mm)":"Depth (mm)",
+"% ocupación objetivo":"Target % fill",
+"Capacidad ajustada (":"Adjusted capacity (",
+"Ocupación real":"Actual fill",
+"· cumple ✓":"· passes ✓",
+"· no cumple ✕":"· does not pass ✕",
+"Ancho mínimo sugerido":"Suggested minimum width",
+"2 · Tubería · cables del mismo diámetro":"2 · Conduit · cables of the same diameter",
+"Cuántos cables idénticos caben en cada tamaño comercial, según la Tabla 4.":"How many identical cables fit in each trade size, per Table 4.",
+"Tipo de tubería":"Conduit type",
+"Descripción del cable":"Cable description",
+"Ø exterior del cable (mm)":"Cable outside Ø (mm)",
+"% ocupación":"% fill",
+"Área de un cable:":"Area of one cable:",
+"· área disponible = área de tubería ×":"· available area = conduit area ×",
+"Tamaño comercial":"Trade size",
+"Designación mm":"Metric designator mm",
+"Ø interno mm":"Inside Ø mm",
+"Área tubería mm²":"Conduit area mm²",
+"Área disponible mm²":"Available area mm²",
+"Capacidad (cables)":"Capacity (cables)",
+"3 · Tubería · varios tipos de cable":"3 · Conduit · several cable types",
+"Se elige manualmente el diámetro y se indica si cabe; al mismo tiempo se calcula el diámetro mínimo necesario.":"The diameter is chosen manually and it shows whether it fits; at the same time the minimum required diameter is calculated.",
+"Cuando el elegido cumple, ambas vistas dan luz verde.":"When the chosen one passes, both views give a green light.",
+"Cantidad":"Quantity",
+"Ø exterior mm":"Outside Ø mm",
+"Área c/u mm²":"Area each mm²",
+"＋ Agregar tipo de cable":"＋ Add cable type",
+"Diámetro elegido (manual)":"Chosen diameter (manual)",
+"% ocupación objetivo":"Target % fill",
+"Cabe ✓":"Fits ✓",
+"No cabe ✕":"Does not fit ✕",
+"Diámetro mínimo automático":"Automatic minimum diameter",
+"Ninguno cumple":"None passes",
+"✓ El diámetro elegido cumple el mínimo necesario.":"✓ The chosen diameter meets the required minimum.",
+"Sin clasificar":"Unclassified",
+"Especialidad":"Specialty",
+"Cambiar la especialidad de esta ficha":"Change this datasheet's specialty",
+"PDF local ✓":"Local PDF ✓",
+"Solo link":"Link only",
+"Sin PDF ni link":"No PDF or link",
+"Abrir link ↗":"Open link ↗",
+"Ver PDF":"View PDF",
+"Editar":"Edit",
+"Desvincular":"Unlink",
+"Quita la referencia del proyecto; el PDF queda en la biblioteca":"Removes the reference from the project; the PDF stays in the library",
+"Abrir apartado":"Open section",
+"Compilado PDF solo de esta especialidad":"PDF compilation for this specialty only",
+"⬇ Compilar PDF":"⬇ Compile PDF",
+"ZIP con los PDFs de esta especialidad en su carpeta e índice de enlaces":"ZIP with this specialty's PDFs in its folder and a link index",
+"⬇ Descargar ZIP":"⬇ Download ZIP",
+"Cada especialidad tiene su propio apartado de fichas.":"Each specialty has its own datasheet section.",
+"El proyecto guarda solo":"The project stores only",
+"referencias":"references",
+"(metadatos, link y especialidad), nunca los PDFs, para que el archivo de proyecto .moon siga ligero;":"(metadata, link and specialty), never the PDFs, so the .moon project file stays lightweight;",
+"los PDFs viven una sola vez en la":"PDFs live only once in this browser's",
+"biblioteca local de este navegador":"local library",
+"(deduplicados por huella SHA-256).":"(deduplicated by SHA-256 hash).",
+"Al descargar, las fichas se clasifican por especialidad: separadores e índice por especialidad en el compilado PDF y":"When downloading, datasheets are classified by specialty: separators and index by specialty in the PDF compilation and",
+"subcarpetas":"subfolders",
+"en el ZIP.":"in the ZIP.",
+"＋ Desde biblioteca":"＋ From library",
+"＋ Nueva ficha (URL o PDF)":"＋ New datasheet (URL or PDF)",
+"Ver todas":"View all",
+"Agregar fichas por URL oficial, subiendo el PDF, o reutilizar las de la biblioteca local.":"Add datasheets by official URL, by uploading the PDF, or reuse those in the local library.",
+"Cada ficha puede vincularse a un dispositivo o equipo (p. ej. «P2GRL · NAC 1»).":"Each datasheet can be linked to a device or piece of equipment (e.g. “P2GRL · NAC 1”).",
+"＋ Nueva ficha":"＋ New datasheet",
+"«Compilar PDF» genera solo esta especialidad (portada + índice + fichas con PDF local).":"“Compile PDF” generates only this specialty (cover + index + datasheets with local PDF).",
+"con un índice de enlaces para las de solo link.":"with a link index for link-only ones.",
+"Para el proyecto completo, usar «Ver todas» o «Descargar proyecto» marcando incluir las fichas técnicas.":"For the complete project, use “View all” or “Download project” checking include datasheets.",
+"Todas las fichas del proyecto":"All project datasheets",
+"Compilado PDF del proyecto completo, con separador e índice por especialidad":"PDF compilation of the complete project, with separator and index by specialty",
+"⬇ Compilar todo (PDF)":"⬇ Compile all (PDF)",
+"ZIP con subcarpetas por especialidad e índice de enlaces":"ZIP with subfolders by specialty and a link index",
+"⬇ Descargar fichas (ZIP)":"⬇ Download datasheets (ZIP)",
+"Sin fichas vinculadas":"No linked datasheets",
+"Cada especialidad tiene su apartado «Fichas técnicas» en su pestaña. Agregar fichas desde ahí":"Each specialty has its “Datasheets” section in its tab. Add datasheets from there",
+"para que queden clasificadas (Detección, CCTV, Voz y datos…) y se descarguen separadas por especialidad.":"so they are classified (Detection, CCTV, Voice and data…) and downloaded separated by specialty.",
+"Agregar desde su apartado":"Add from its section",
+"El compilado completo lleva portada + índice general + un separador con subíndice por especialidad,":"The complete compilation has a cover + general index + a separator with sub-index per specialty,",
+"con las fichas ordenadas dentro de cada una. Las de solo link van en el índice con su enlace":"with datasheets ordered within each one. Link-only ones go in the index with their link",
+"(se intenta descargarlas solo si el sitio lo permite por CORS, sin bloquear el resto).":"(downloading them is attempted only if the site allows it via CORS, without blocking the rest).",
+"Parámetros generales de la plataforma, con valores por defecto de referencia.":"General platform parameters, with reference default values.",
+"Se guardan en este navegador y aplican a todos los proyectos.":"They are stored in this browser and apply to all projects.",
+"Almacenamiento en este navegador":"Storage in this browser",
+"Proyectos, catálogo, configuración y PDFs de fichas viven en el almacenamiento local persistente de este navegador (IndexedDB).":"Projects, catalog, settings and datasheet PDFs live in this browser's persistent local storage (IndexedDB).",
+"No se borran al limpiar la caché normal":"They are not deleted when clearing the normal cache",
+", pero sí al borrar los «datos del sitio» del navegador o al cambiar de equipo:":", but they are if you delete the browser's “site data” or switch computers:",
+"conviene descargar respaldos .moon (o ZIP con fichas) de los proyectos con regularidad.":"it is a good idea to download .moon backups (or ZIP with datasheets) of projects regularly.",
+"Uso total del sitio":"Total site usage",
+"PDFs de fichas":"Datasheet PDFs",
+"Catálogo + configuración":"Catalog + settings",
+"Almacenamiento persistente":"Persistent storage",
+"Consultando…":"Checking…",
+"Concedido ✓":"Granted ✓",
+"No concedido":"Not granted",
+"Solicitar persistencia":"Request persistence",
+"Biblioteca de fichas técnicas por especialidad":"Datasheet library by specialty",
+"Sin PDF":"No PDF",
+"Borrar PDF":"Delete PDF",
+"Borra solo el PDF; conserva el registro y el link":"Deletes only the PDF; keeps the record and link",
+"Borrar ficha":"Delete datasheet",
+"La biblioteca de fichas está vacía. Agrega fichas desde el apartado «Fichas técnicas» de cada especialidad de un proyecto.":"The datasheet library is empty. Add datasheets from the “Datasheets” section of each specialty in a project.",
+"Borrar datos guardados":"Delete stored data",
+"Borrar proyectos":"Delete projects",
+"Borrar fichas y PDFs":"Delete datasheets and PDFs",
+"Borrar catálogos":"Delete catalogs",
+"Restablecer configuración":"Reset settings",
+"Borrar todos los datos guardados":"Delete all stored data",
+"Parámetros generales 24 VDC":"General 24 VDC parameters",
+"Voltaje inicial por defecto (V)":"Default initial voltage (V)",
+"Voltaje mínimo en dispositivo (V)":"Minimum voltage at device (V)",
+"Resistencias de cable 24 VDC (Ω/1000 ft)":"24 VDC cable resistances (Ω/1000 ft)",
+"Resistencias de voceo (Ω/1000 ft)":"Voice evacuation resistances (Ω/1000 ft)",
+"Tablas de tubería (Tabla 4 NOM/NEC)":"Conduit tables (Table 4 NOM/NEC)",
+"Área total (100%) y diámetro interno por tipo y tamaño comercial, editables si la normativa aplicable o el fabricante difieren.":"Total area (100%) and inside diameter by type and trade size, editable if applicable regulations or the manufacturer differ.",
+"Tamaño":"Size",
+"Área 100% mm²":"100% area mm²",
+"Bandejas y baterías":"Trays and batteries",
+"% de ocupación por defecto según tipo de bandeja":"Default % fill by tray type",
+"Anchos de bandeja (in, separados por coma)":"Tray widths (inches, comma-separated)",
+"Peraltes fondo sólido (in)":"Solid-bottom depths (inches)",
+"Peraltes útiles escalerilla (in)":"Ladder usable depths (inches)",
+"Anchos de malla (mm)":"Wire mesh widths (mm)",
+"Peraltes de malla (mm)":"Wire mesh depths (mm)",
+"Tamaños de batería (Ah)":"Battery sizes (Ah)",
+"Restablecer todos los valores por defecto":"Reset all default values",
+"Configuración, almacenamiento local y Google Drive opcional":"Settings, local storage and optional Google Drive",
+"PVC ligero":"Lightweight PVC",
+"PVC cédula 40":"Schedule 40 PVC",
+"Voz y datos":"Voice and data",
+"Control de accesos":"Access control",
+"Audio y video":"Audio and video",
+"Cancelar":"Cancel",
+"Guardar":"Save",
+"Número; se acepta punto o coma decimal":"Number; decimal point or comma accepted",
+"Ocurrió un error":"An error occurred",
+"Detección de humo y alarmas":"Smoke detection and alarms",
+"Proyecto sin nombre":"Untitled project",
+"El Client ID cambió: vuelve a conectar Google Drive con la nueva configuración.":"The Client ID changed: reconnect Google Drive with the new settings.",
+"Catálogo de dispositivos de notificación (NAC)":"Notification device catalog (NAC)",
+"Catálogo inicial de ejemplo con consumos típicos a 15 y 75 cd, editable por completo.":"Initial example catalog with typical draws at 15 and 75 cd, fully editable.",
+"Editar el catálogo no cambia los dispositivos ya colocados en los NAC: son copias editables, no elementos inamovibles.":"Editing the catalog does not change devices already placed on NACs: they are editable copies, not fixed elements.",
+"Los detectores y módulos direccionables van en el catálogo de dispositivos de lazo (Baterías o Configuración).":"Addressable detectors and modules go in the loop device catalog (Batteries or Settings).",
+"＋ Nuevo en catálogo":"＋ New in catalog",
+"Cerrar":"Close",
+"Sirena-Estrobo Muro":"Wall horn-strobe",
+"Consumo (mA)":"Current draw (mA)",
+"Candelas (cd)":"Candelas (cd)",
+"dB / tono":"dB / tone",
+"Distancia desde el anterior (m)":"Distance from previous (m)",
+"Detector fotoeléctrico, módulo monitor…":"Photoelectric detector, monitor module…",
+"Consumo standby (mA c/u)":"Standby draw (mA each)",
+"Consumo en alarma (mA c/u)":"Alarm draw (mA each)",
+"Catálogo de dispositivos de lazo":"Loop device catalog",
+"Detectores y módulos direccionables reutilizables con su consumo unitario standby/alarma,":"Reusable addressable detectors and modules with their per-unit standby/alarm draw,",
+"para el cálculo por dispositivos de cada lazo en Baterías. Los valores iniciales son referencia genérica sin marca":"for the by-devices calculation of each loop in Batteries. Initial values are generic unbranded references",
+"(detector 0.3 mA, módulo 1.0 mA en standby): sustituirlos por los de la ficha técnica de cada modelo.":"(detector 0.3 mA, module 1.0 mA in standby): replace them with those from each model's datasheet.",
+"Editar el catálogo no cambia los dispositivos ya colocados en los lazos: son copias editables.":"Editing the catalog does not change devices already placed on loops: they are editable copies.",
+"El catálogo de dispositivos de lazo está vacío. Crear un tipo aquí o guardar uno desde un lazo con ☆.":"The loop device catalog is empty. Create a type here or save one from a loop with ☆.",
+"＋ Nuevo tipo de dispositivo":"＋ New device type",
+"Detector (referencia genérica)":"Detector (generic reference)",
+"Módulo (referencia genérica)":"Module (generic reference)",
+"Detector fotoeléctrico (referencia genérica)":"Photoelectric detector (generic reference)",
+"Módulo direccionable (referencia genérica)":"Addressable module (generic reference)",
+"Sirena Muro":"Wall horn",
+"Sirena-Estrobo Techo":"Ceiling horn-strobe",
+"Estrobo Muro":"Wall strobe",
+"Estrobo Techo":"Ceiling strobe",
+"Sirena-Estrobo Muro Exterior":"Outdoor wall horn-strobe",
+"Catálogo de equipos reutilizables":"Reusable equipment catalog",
+"Plantillas de paneles, fuentes remotas y amplificadores con su ficha y sus módulos.":"Templates of panels, remote power supplies and amplifiers with their record and modules.",
+"Al agregarlas a un proyecto se copian y quedan editables sin afectar el catálogo.":"When added to a project they are copied and remain editable without affecting the catalog.",
+"La ficha completa de cada plantilla se ajusta al crearla o desde el equipo ya colocado (☆ Catálogo).":"Each template's full record is adjusted when creating it or from the placed device (☆ Catalog).",
+"Lazos máx.":"Max. loops",
+"A total":"Total A",
+"El catálogo de equipos está vacío. Crear una plantilla aquí o guardar la ficha de un equipo del proyecto con ☆ Catálogo.":"The equipment catalog is empty. Create a template here or save a project device's record with ☆ Catalog.",
+"Catálogo de módulos / tarjetas":"Module / card catalog",
+"Tarjetas reutilizables (CPU, lazo, NAC, display, fuente/cargador…) con sus consumos standby/alarma.":"Reusable cards (CPU, loop, NAC, display, power supply/charger…) with their standby/alarm draws.",
+"Al agregarlas a un equipo se copian y quedan editables sin afectar el catálogo.":"When added to a device they are copied and remain editable without affecting the catalog.",
+"mA standby":"Standby mA",
+"mA alarma":"Alarm mA",
+"El catálogo de módulos está vacío. Crear uno aquí o guardar un módulo de un equipo con ☆.":"The module catalog is empty. Create one here or save a device module with ☆.",
+"＋ Nuevo módulo":"＋ New module",
+"Tipo de equipo":"Device type",
+"Función en el sistema":"Function in the system",
+"Número de NAC":"Number of NACs",
+"Editar ficha de equipo":"Edit device record",
+"La ficha es única: los cambios se reflejan en Equipos, Caída de tensión, Voceo y Baterías.":"The record is single: changes are reflected in Equipment, Voltage drop, Voice evacuation and Batteries.",
+"La plantilla queda en el catálogo reutilizable de este navegador.":"The template stays in this browser's reusable catalog.",
+"El equipo se registra una sola vez y aparece en las vistas que correspondan a su tipo, con su propio banco de baterías.":"The device is registered only once and appears in the views for its type, with its own battery bank.",
+"Su ficha también se guarda como plantilla en el catálogo de equipos.":"Its record is also saved as a template in the equipment catalog.",
+"Guardar cambios":"Save changes",
+"Guardar plantilla":"Save template",
+"Agregar equipo":"Add device",
+"Plantilla idéntica en el catálogo":"Identical template in the catalog",
+"Sí, guardarla igual":"Yes, save it anyway",
+"Plantilla guardada en el catálogo de equipos.":"Template saved to the equipment catalog.",
+"Equipo idéntico en el catálogo":"Identical device in the catalog",
+"Sí, agregarlo igual":"Yes, add it anyway",
+"Modelo de la tarjeta":"Card model",
+"Tarjeta de lazo, CPU, display, fuente/cargador…":"Loop card, CPU, display, power supply/charger…",
+"Cantidad en el equipo":"Quantity in the device",
+"Nuevo módulo en catálogo":"New module in catalog",
+"Agregar módulo / tarjeta":"Add module / card",
+"La plantilla queda en el catálogo reutilizable de módulos.":"The template stays in the reusable module catalog.",
+"Guardar en catálogo":"Save to catalog",
+"Agregar módulo":"Add module",
+"Módulo idéntico en el catálogo":"Identical module in the catalog",
+"Sí, guardarlo igual":"Yes, save it anyway",
+"Módulo guardado en el catálogo.":"Module saved to the catalog.",
+"Descargar proyecto":"Download project",
+"El archivo de proyecto tiene extensión":"The project file has the extension",
+": guárdalo donde quieras y":": save it wherever you like and",
+"vuelve a cargarlo en la plataforma con «Importar proyecto» para seguir trabajando.":"load it back into the platform with “Import project” to keep working.",
+"Si incluyes las fichas técnicas, se descarga un ZIP con el archivo .moon y las fichas clasificadas por especialidad.":"If you include datasheets, a ZIP is downloaded with the .moon file and datasheets classified by specialty.",
+"Nombre del archivo":"File name",
+"Nombre del proyecto":"Project name",
+"Sin extensión: se agrega automáticamente (.moon o .zip).":"No extension: it is added automatically (.moon or .zip).",
+"Incluir fichas técnicas":"Include datasheets",
+"Incluir fichas técnicas ":"Include datasheets ",
+"⬇ Descargar":"⬇ Download",
+"Escribe un nombre para ver el archivo que se descargará.":"Type a name to see the file that will be downloaded.",
+"● Google Drive conectado":"● Google Drive connected",
+"Sin sincronización automática: cada proyecto se sube o baja solo cuando se pide.":"No automatic sync: each project is uploaded or downloaded only when requested.",
+"↻ Actualizar lista":"↻ Refresh list",
+"Cerrar sesión":"Sign out",
+"○ Google Drive opcional":"○ Optional Google Drive",
+"Sin iniciar sesión, los proyectos se guardan solo en este navegador.":"Without signing in, projects are stored only in this browser.",
+"La integración con Drive no está configurada en esta copia.":"The Drive integration is not configured in this copy.",
+"Conectar Google Drive":"Connect Google Drive",
+"○ Google Drive por configurar":"○ Google Drive to be configured",
+"Revisa el Client ID en Configuración para poder conectar una cuenta.":"Check the Client ID in Settings to connect an account.",
+"Inicia sesión para ver junto a los locales los proyectos guardados en":"Sign in to see, next to local ones, the projects stored in",
+"de tu cuenta. Nada se mueve solo.":"in your account. Nothing moves on its own.",
+"Conectando…":"Connecting…",
+"● Cuenta de Google conectada":"● Google account connected",
+"○ Sin sesión de Google Drive":"○ No Google Drive session",
+"↻ Actualizar lista de Drive":"↻ Refresh Drive list",
+"Cerrar sesión y revocar permiso":"Sign out and revoke permission",
+"Google Drive (opcional)":"Google Drive (optional)",
+"Cada usuario puede iniciar sesión con su propia cuenta y guardar ahí sus proyectos.":"Each user can sign in with their own account and store their projects there.",
+"Los datos quedan en la cuenta de cada usuario, no en la de quien publica la plataforma, y sin iniciar sesión":"Data stays in each user's account, not in the account of whoever publishes the platform, and without signing in",
+"todo sigue funcionando localmente en este navegador. No hay sincronización automática: subir y bajar":"everything keeps working locally in this browser. There is no automatic sync: uploading and downloading",
+"proyectos siempre es una acción manual con confirmación.":"projects is always a manual action with confirmation.",
+"Configurado en el código; pegar otro solo para sustituirlo":"Configured in the code; paste another only to replace it",
+"El Client ID es un identificador público de la aplicación, no una contraseña.":"The Client ID is a public application identifier, not a password.",
+"No pegar nunca el secreto del cliente":"Never paste the client secret",
+"(el que empieza con GOCSPX-): esta plataforma no lo necesita.":"(the one starting with GOCSPX-): this platform does not need it.",
+"El Client ID se guarda solo en este navegador; quien publique la plataforma puede dejarlo fijo en el código":"The Client ID is stored only in this browser; whoever publishes the platform can leave it fixed in the code",
+"para que los demás usuarios solo tengan que iniciar sesión.":"so other users only have to sign in.",
+"Eso parece un secreto de cliente, no un Client ID.":"That looks like a client secret, not a Client ID.",
+"Borra ese valor y pega el Client ID que termina en .apps.googleusercontent.com.":"Delete that value and paste the Client ID ending in .apps.googleusercontent.com.",
+"El Client ID no tiene el formato esperado":"The Client ID does not have the expected format",
+"(debe terminar en .apps.googleusercontent.com).":"(it must end in .apps.googleusercontent.com).",
+"Permiso mínimo y seguridad":"Minimum permission and security",
+"Se pide únicamente el permiso":"Only the permission",
+": la plataforma solo puede ver y gestionar los archivos":": the platform can only see and manage the files",
+"y carpetas que ella misma crea (o que el usuario abre expresamente con ella). No puede leer el resto del Drive,":"and folders it creates itself (or that the user expressly opens with it). It cannot read the rest of Drive,",
+"ni el correo, ni otros datos de la cuenta.":"nor email, nor other account data.",
+"La contraseña nunca pasa por esta página: el inicio de sesión ocurre en la ventana de Google. El permiso":"The password never passes through this page: sign-in happens in Google's window. The temporary",
+"temporal vive solo en la memoria de la pestaña, caduca solo y se revoca al cerrar sesión; no se guarda en el":"permission lives only in the tab's memory, expires on its own and is revoked on sign-out; it is not stored in the",
+"navegador. Como la plataforma solo ve lo que ella crea, si ya existe una carpeta con el mismo nombre creada a mano,":"browser. Since the platform only sees what it creates, if a folder with the same name already exists created manually,",
+"puede crear la suya aparte: conviene dejar que la plataforma cree":"it may create its own separately: it is best to let the platform create",
+"la primera vez.":"the first time.",
+"Cómo registrar la aplicación en Google Cloud (una sola vez)":"How to register the application in Google Cloud (only once)",
+"Crear un proyecto en Google Cloud y habilitar la":"Create a project in Google Cloud and enable the",
+"Configurar la pantalla de consentimiento OAuth (tipo externo) y agregar solo el permiso":"Configure the OAuth consent screen (external type) and add only the permission",
+"Crear una credencial":"Create a credential",
+"ID de cliente de OAuth":"OAuth client ID",
+"de tipo":"of type",
+"Aplicación web":"Web application",
+"En":"In",
+"Orígenes de JavaScript autorizados":"Authorized JavaScript origins",
+"agregar el origen exacto donde se publica la plataforma":"add the exact origin where the platform is published",
+"(por ejemplo":"(for example",
+") y, para pruebas locales, el origen local que se use.":") and, for local testing, the local origin used.",
+"Este flujo no necesita URI de redirección ni secreto.":"This flow needs no redirect URI or secret.",
+"Pegar aquí el":"Paste here the resulting",
+"resultante y conectar. Para compartir la plataforma ya lista, el propietario":"and connect. To share the platform ready to use, the owner",
+"puede dejar ese Client ID fijo en el código; seguirá siendo solo un identificador público.":"can leave that Client ID fixed in the code; it will still be only a public identifier.",
+"Consulta la":"See the platform's",
+"política de privacidad":"privacy policy",
+"y condiciones de uso":"and terms of use",
+"de la plataforma: datos locales en este navegador y Google Drive opcional con permiso mínimo.":": local data in this browser and optional Google Drive with minimum permission.",
+"especialidades":"specialties",
+"equipos":"devices",
+"paneles":"panels",
+"fuentes":"power supplies",
+"amplificadores":"amplifiers",
+"dispositivos":"devices",
+"fichas":"datasheets",
+"Sin resumen disponible":"No summary available",
+"Existe en este navegador y en Google Drive":"Exists in this browser and in Google Drive",
+"◐ Ambos":"◐ Both",
+"Solo en este navegador":"Only in this browser",
+"● Local":"● Local",
+"Solo en Google Drive":"Only in Google Drive",
+"☁ Drive":"☁ Drive",
+"Abrir":"Open",
+
+"⬇ Actualizar local":"⬇ Update local",
+"⬇ Bajar a local":"⬇ Download to local",
+"Traer la versión de Drive a este navegador":"Bring the Drive version to this browser",
+"Descargar el archivo .moon guardado en Drive sin importarlo":"Download the .moon file stored in Drive without importing it",
+"Mismo nombre, ID distinto":"Same name, different ID",
+"La carpeta de Drive tiene el mismo nombre, pero el id del proyecto guardado en su .moon es distinto":"The Drive folder has the same name, but the project id stored in its .moon is different",
+"Sin cliente":"No client",
+"sin fecha":"no date",
+"Drive sin .moon válido":"Drive without valid .moon",
+"Comparando versiones…":"Comparing versions…",
+"Sincronizado ✓":"Synced ✓",
+"Local más reciente":"Local newer",
+"Drive más reciente":"Drive newer",
+"Las versiones difieren":"Versions differ",
+"Google no terminó de cargar el inicio de sesión. Revisa la conexión e inténtalo de nuevo.":"Google did not finish loading sign-in. Check the connection and try again.",
+"No se pudo cargar el inicio de sesión de Google. Revisa la conexión a internet e inténtalo de nuevo.":"Could not load Google sign-in. Check the internet connection and try again.",
+"No se concedió el permiso de Google Drive. Sin ese permiso la plataforma sigue funcionando solo en local.":"Google Drive permission was not granted. Without that permission the platform keeps working locally only.",
+"La ventana de Google se cerró o el navegador la bloqueó. Permite ventanas emergentes para este sitio e inténtalo de nuevo.":"Google's window was closed or the browser blocked it. Allow pop-ups for this site and try again.",
+"Google rechazó la configuración de la aplicación. Revisa el Client ID y que el origen exacto de este sitio esté en los orígenes de JavaScript autorizados en Google Cloud.":"Google rejected the application configuration. Check the Client ID and that this site's exact origin is in the authorized JavaScript origins in Google Cloud.",
+"No se pudo iniciar sesión con Google Drive. Inténtalo de nuevo; si persiste, revisa el Client ID y los orígenes autorizados en Google Cloud.":"Could not sign in to Google Drive. Try again; if it persists, check the Client ID and authorized origins in Google Cloud.",
+"El valor guardado parece un":"The stored value looks like a",
+"secreto de cliente":"client secret",
+", no un Client ID. Esta plataforma no necesita ni debe recibir el secreto:":", not a Client ID. This platform does not need and must not receive the secret:",
+"en Configuración pega el":"in Settings paste the",
+"que termina en":"ending in",
+"El Client ID guardado no tiene el formato esperado. Debe terminar en":"The stored Client ID does not have the expected format. It must end in",
+"Revísalo en Configuración.":"Check it in Settings.",
+"La integración con Google Drive":"The Google Drive integration",
+"no está configurada en esta copia":"is not configured in this copy",
+"de la plataforma.":"of the platform.",
+"Quien la publica puede registrar la aplicación en Google Cloud y pegar su":"Whoever publishes it can register the application in Google Cloud and paste its",
+"en Configuración":"in Settings",
+"(o dejarlo fijo en el código). Mientras tanto, todo sigue funcionando localmente en este navegador.":"(or leave it fixed in the code). Meanwhile, everything keeps working locally in this browser.",
+"Ir a Configuración":"Go to Settings",
+"Google no concedió el permiso mínimo de Drive (drive.file), así que no se conectó la cuenta.":"Google did not grant the minimum Drive permission (drive.file), so the account was not connected.",
+"La sesión de Google Drive caducó. Vuelve a conectar para ver o mover proyectos de Drive; los locales no se afectan.":"The Google Drive session expired. Reconnect to view or move Drive projects; local ones are not affected.",
+"No se pudo conectar con Google Drive.":"Could not connect to Google Drive.",
+"Sesión de Google Drive cerrada y permiso revocado. Los proyectos locales quedan intactos.":"Google Drive session closed and permission revoked. Local projects remain intact.",
+"Lista de Google Drive actualizada.":"Google Drive list updated.",
+"No se pudo actualizar la lista de Drive.":"Could not update the Drive list.",
+"La sesión de Google Drive caducó o fue revocada. Vuelve a conectar la cuenta.":"The Google Drive session expired or was revoked. Reconnect the account.",
+"Google Drive rechazó la operación por cuota o límite de uso. Espera un momento e inténtalo de nuevo; revisa también el espacio de la cuenta.":"Google Drive rejected the operation due to quota or usage limits. Wait a moment and try again; also check account space.",
+"Google Drive no permitió la operación. Verifica que se haya concedido el permiso drive.file y que la cuenta tenga espacio disponible.":"Google Drive did not allow the operation. Verify the drive.file permission was granted and the account has available space.",
+"No se encontró la carpeta o archivo en Drive. Puede haber sido borrado, o no haber sido creado por esta plataforma (con el permiso mínimo solo se ven los archivos que ella crea). Actualiza la lista.":"The folder or file was not found in Drive. It may have been deleted, or not created by this platform (with the minimum permission only files it creates are visible). Refresh the list.",
+"Google Drive rechazó la solicitud por datos no válidos. Actualiza la lista e inténtalo de nuevo.":"Google Drive rejected the request due to invalid data. Refresh the list and try again.",
+"Google Drive tuvo un error temporal. Inténtalo de nuevo en unos minutos.":"Google Drive had a temporary error. Try again in a few minutes.",
+"Primero conecta una cuenta de Google Drive.":"First connect a Google Drive account.",
+"No se pudo contactar Google Drive. Revisa la conexión a internet e inténtalo de nuevo; los proyectos locales no se afectan.":"Could not contact Google Drive. Check the internet connection and try again; local projects are not affected.",
+"Esta carpeta de Drive no contiene un archivo .moon de proyecto.":"This Drive folder does not contain a .moon project file.",
+"El archivo .moon de Drive es demasiado grande para abrirlo desde la plataforma.":"The Drive .moon file is too large to open from the platform.",
+"El archivo .moon de esta carpeta no se pudo leer como proyecto de la plataforma.":"This folder's .moon file could not be read as a platform project.",
+"El archivo .moon de esta carpeta no es un proyecto válido de la plataforma.":"This folder's .moon file is not a valid platform project.",
+"error desconocido":"unknown error",
+"Google Drive no abrió la subida del archivo. Inténtalo de nuevo.":"Google Drive did not open the file upload. Try again.",
+"Actualizado":"Updated",
+"— no existe —":"— does not exist —",
+"Huella de contenido":"Content hash",
+"ID del proyecto":"Project ID",
+"Se creará la carpeta del proyecto en Drive y se guardará ahí su archivo .moon.":"The project folder will be created in Drive and its .moon file saved there.",
+"La carpeta de Drive existe, pero su .moon no se pudo leer. Sobrescribirla reemplazaría ese archivo; conservar ambos guarda primero una copia fechada de la carpeta actual.":"The Drive folder exists, but its .moon could not be read. Overwriting it would replace that file; keeping both first saves a dated copy of the current folder.",
+"La carpeta de Drive tiene el mismo nombre, pero el ID guardado en su .moon es distinto al del proyecto local. Revisa fechas y huellas antes de sobrescribir; conservar ambos guarda primero una copia fechada de la versión de Drive.":"The Drive folder has the same name, but the ID stored in its .moon differs from the local project's. Check dates and hashes before overwriting; keeping both first saves a dated copy of the Drive version.",
+"Ambas versiones tienen la misma huella de contenido: ya están sincronizadas. Sincronizar de nuevo solo reescribe el mismo proyecto (útil si se quieren sincronizar también las fichas).":"Both versions have the same content hash: they are already synced. Syncing again only rewrites the same project (useful if you also want to sync datasheets).",
+"Atención: la versión de Drive es más reciente que la local y su contenido difiere. Sobrescribirla puede perder cambios hechos desde otro equipo; conservar ambos guarda primero una copia fechada de la versión de Drive.":"Warning: the Drive version is newer than the local one and its content differs. Overwriting it may lose changes made from another computer; keeping both first saves a dated copy of the Drive version.",
+"La versión local es más reciente y difiere de la de Drive. Sobrescribir actualiza Drive con la local; conservar ambos guarda primero una copia fechada de la versión actual de Drive.":"The local version is newer and differs from Drive's. Overwriting updates Drive with the local one; keeping both first saves a dated copy of the current Drive version.",
+"Las versiones difieren y no se puede saber cuál es la buena solo por la fecha. Revisa ambas antes de sobrescribir; conservar ambos guarda primero una copia fechada de la versión de Drive.":"The versions differ and the date alone cannot tell which is the good one. Check both before overwriting; keeping both first saves a dated copy of the Drive version.",
+"La sesión de Google Drive caducó. Vuelve a conectar la cuenta.":"The Google Drive session expired. Reconnect the account.",
+"Comprobando que la versión de Drive no haya cambiado…":"Checking that the Drive version has not changed…",
+"La versión de Drive cambió desde que se abrió esta ventana. La lista ya se actualizó: revisa de nuevo fechas y huellas antes de sobrescribir.":"The Drive version changed since this window was opened. The list has been updated: check dates and hashes again before overwriting.",
+"Creando la carpeta del proyecto en Drive…":"Creating the project folder in Drive…",
+"Subiendo fichas técnicas por especialidad…":"Uploading datasheets by specialty…",
+"No se pudo leer el proyecto de Drive.":"Could not read the Drive project.",
+"La versión de Drive cambió desde que se abrió esta ventana. La lista ya se actualizó: revisa de nuevo fechas y huellas antes de bajarla.":"The Drive version changed since this window was opened. The list has been updated: check dates and hashes again before downloading it.",
+"El proyecto local ya no existe. Actualiza la lista e inténtalo de nuevo.":"The local project no longer exists. Refresh the list and try again.",
+"Ya existe un proyecto local con el mismo ID. Actualiza la lista y usa «Actualizar local» sobre esa tarjeta.":"A local project with the same ID already exists. Refresh the list and use “Update local” on that card.",
+"Bajando fichas técnicas de Drive…":"Downloading datasheets from Drive…",
+"☁ Sincronizar con Drive igualmente":"☁ Sync with Drive anyway",
+"☁ Sobrescribir en Drive":"☁ Overwrite in Drive",
+"Sincronizar proyecto con Google Drive":"Sync project with Google Drive",
+"en la cuenta conectada.":"in the connected account.",
+"Conservar ambos":"Keep both",
+"Guarda primero la versión actual de Drive en una carpeta copia con fecha y después sube la local":"First saves the current Drive version in a dated copy folder, then uploads the local one",
+"Preparando la subida…":"Preparing upload…",
+"No se pudo subir el proyecto a Drive.":"Could not upload the project to Drive.",
+"⬇ Actualizar local igualmente":"⬇ Update local anyway",
+"⬇ Sobrescribir local":"⬇ Overwrite local",
+"Se creará el proyecto en este navegador con el contenido guardado en Drive. La copia de Drive no se modifica.":"The project will be created in this browser with the content stored in Drive. The Drive copy is not modified.",
+"El proyecto local tiene el mismo nombre, pero un ID distinto al guardado en el .moon de Drive. Sobrescribir reemplaza el contenido local con el de Drive; conservar ambos duplica primero el local actual con sufijo de fecha.":"The local project has the same name but a different ID from the one stored in the Drive .moon. Overwriting replaces local content with Drive's; keeping both first duplicates the current local one with a date suffix.",
+"Ambas versiones tienen la misma huella de contenido: ya están sincronizadas. Bajar de nuevo solo reescribe el mismo proyecto (útil para recuperar las fichas de Drive).":"Both versions have the same content hash: they are already synced. Downloading again only rewrites the same project (useful to recover Drive datasheets).",
+"Atención: la versión local es más reciente que la de Drive y su contenido difiere. Sobrescribirla puede perder cambios locales; conservar ambos duplica primero el local actual con sufijo de fecha.":"Warning: the local version is newer than Drive's and its content differs. Overwriting it may lose local changes; keeping both first duplicates the current local one with a date suffix.",
+"La versión de Drive es más reciente y difiere de la local. Sobrescribir actualiza el proyecto local; conservar ambos duplica primero el local actual con sufijo de fecha.":"The Drive version is newer and differs from the local one. Overwriting updates the local project; keeping both first duplicates the current local one with a date suffix.",
+"Las versiones difieren y no se puede saber cuál es la buena solo por la fecha. Revisa ambas antes de sobrescribir; conservar ambos duplica primero el local actual con sufijo de fecha.":"The versions differ and the date alone cannot tell which is the good one. Check both before overwriting; keeping both first duplicates the current local one with a date suffix.",
+"Bajar proyecto de Google Drive":"Download project from Google Drive",
+"Incluir fichas técnicas de Drive":"Include Drive datasheets",
+"Duplica primero el proyecto local actual con sufijo de fecha y después baja la versión de Drive":"First duplicates the current local project with a date suffix, then downloads the Drive version",
+"Preparando la descarga…":"Preparing download…",
+"No se pudo bajar el proyecto de Drive.":"Could not download the project from Drive.",
+"Para subir o bajar proyectos, primero inicia sesión":"To upload or download projects, first sign in",
+"con la cuenta de Google donde se guardarán. Se pedirá solo el permiso mínimo":"with the Google account where they will be stored. Only the minimum permission",
+"y se usará la carpeta":"will be requested and the folder",
+"de esa cuenta. Nada se sincroniza automáticamente.":"in that account will be used. Nothing syncs automatically.",
+"Nuevo proyecto":"New project",
+"Se crea con las seis especialidades y ejemplos genéricos editables de cálculo.":"It is created with the six specialties and editable generic calculation examples.",
+"Crear proyecto":"Create project",
+"Edificio de oficinas — Ejemplo":"Office building — Example",
+"Cliente de ejemplo":"Example client",
+"Ciudad, estado":"City, state",
+"Proyecto duplicado.":"Project duplicated.",
+"Eliminar proyecto":"Delete project",
+"Sí, eliminar":"Yes, delete",
+"Proyecto eliminado.":"Project deleted.",
+"No hay un .moon válido para descargar de esa carpeta.":"There is no valid .moon to download from that folder.",
+"Archivo .moon descargado desde Drive (sin importarlo).":".moon file downloaded from Drive (without importing it).",
+"Agregar":"Add",
+"Nombre de la especialidad":"Specialty name",
+"Detección de gas":"Gas detection",
+"Especialidad":"Specialty",
+"Equipo duplicado con sus módulos, circuitos y baterías.":"Device duplicated with its modules, circuits and batteries.",
+"Eliminar equipo":"Delete device",
+"El catálogo de equipos está vacío; agrega un equipo nuevo o crea una plantilla.":"The equipment catalog is empty; add a new device or create a template.",
+"Agregar equipo desde catálogo":"Add device from catalog",
+"Se copia la plantilla (ficha + módulos) al registro y queda editable sin afectar el catálogo.":"The template (record + modules) is copied to the registry and remains editable without affecting the catalog.",
+"Plantilla":"Template",
+"Etiqueta / nombre en el proyecto":"Label / name in the project",
+"Panel de detección P-02":"Detection panel P-02",
+"Cuarto eléctrico, nivel 2":"Electrical room, level 2",
+"Ya está en el catálogo":"Already in the catalog",
+"Sí, guardar copia":"Yes, save a copy",
+"Ficha guardada como plantilla en el catálogo de equipos.":"Record saved as a template in the equipment catalog.",
+"El catálogo de módulos está vacío; agrega un módulo nuevo.":"The module catalog is empty; add a new module.",
+"Agregar módulo desde catálogo":"Add module from catalog",
+"Módulo guardado en el catálogo reutilizable.":"Module saved to the reusable catalog.",
+"El catálogo está vacío; crea un dispositivo nuevo.":"The catalog is empty; create a new device.",
+"Agregar desde catálogo":"Add from catalog",
+"Se copia al NAC y queda editable sin afectar el catálogo.":"It is copied to the NAC and remains editable without affecting the catalog.",
+"Agregar al NAC":"Add to NAC",
+"Dispositivo":"Device",
+"Dispositivo nuevo":"New device",
+"Se agrega al NAC y se guarda en el catálogo reutilizable.":"It is added to the NAC and saved to the reusable catalog.",
+"Agregar dispositivo":"Add device",
+"Dispositivo idéntico en el catálogo":"Identical device in the catalog",
+"Sí, agregar copia":"Yes, add a copy",
+"Guardado en el catálogo.":"Saved to the catalog.",
+"Guardado en el catálogo reutilizable.":"Saved to the reusable catalog.",
+"Nuevo dispositivo en catálogo":"New device in catalog",
+"Dispositivo idéntico":"Identical device",
+"Eliminar circuito":"Delete circuit",
+"Se eliminará el circuito con sus bocinas y su fila en el cálculo de baterías del equipo.":"The circuit will be deleted with its speakers and its row in the device battery calculation.",
+"Dispositivo de lazo":"Loop device",
+"El catálogo de dispositivos de lazo está vacío; agrega un tipo nuevo.":"The loop device catalog is empty; add a new type.",
+"Agregar al lazo desde catálogo":"Add to loop from catalog",
+"Agregar al lazo":"Add to loop",
+"Tipo de dispositivo":"Device type",
+"Cantidad en el lazo":"Quantity in the loop",
+"Guardado en el catálogo de dispositivos de lazo.":"Saved to the loop device catalog.",
+"Nuevo tipo de dispositivo de lazo":"New loop device type",
+"Consumos unitarios según ficha técnica; al usarlo en un lazo se copia y queda editable.":"Per-unit draws per datasheet; when used in a loop it is copied and remains editable.",
+"Tipo idéntico en el catálogo":"Identical type in the catalog",
+"Auxiliar":"Auxiliary",
+"Circuito NAC manual":"Manual NAC circuit",
+"Este equipo no tiene circuitos NAC/voceo con carga de referencia.":"This device has no NAC/voice evacuation circuits with a reference load.",
+"Limpiar ejemplo":"Clear example",
+"Sí, limpiar":"Yes, clear",
+"Referencia quitada del proyecto (la ficha sigue en la biblioteca).":"Reference removed from the project (the datasheet stays in the library).",
+"Esta ficha no tiene PDF local.":"This datasheet has no local PDF.",
+"La biblioteca local está vacía; agrega una ficha nueva.":"The local library is empty; add a new datasheet.",
+"Agregar desde la biblioteca":"Add from the library",
+"PDF local":"Local PDF",
+"Restablecer configuración":"Reset settings",
+"Sí, restablecer":"Yes, reset",
+"Configuración restablecida.":"Settings reset.",
+"El navegador concedió almacenamiento persistente ✓":"The browser granted persistent storage ✓",
+"El navegador no lo concedió por ahora; los datos siguen guardados. Conviene exportar respaldos.":"The browser did not grant it for now; data remains stored. Exporting backups is recommended.",
+"Borrar PDF de la ficha":"Delete datasheet PDF",
+"Sí, borrar PDF":"Yes, delete PDF",
+"PDF borrado; registro conservado.":"PDF deleted; record kept.",
+"Borrar ficha de la biblioteca":"Delete datasheet from library",
+"Sí, borrar":"Yes, delete",
+"Ficha borrada de la biblioteca.":"Datasheet deleted from the library.",
+"Borrar datos guardados":"Delete stored data",
+"Sí, borrar definitivamente":"Yes, delete permanently",
+"Datos borrados.":"Data deleted.",
+"Ocurrió un error inesperado.":"An unexpected error occurred.",
+"Sincronizar con Drive":"Sync with Drive",
+"☁ Sincronizar con Drive":"☁ Sync with Drive",
+
+
+"☁ Sincronizar con Drive igualmente":"☁ Sync with Drive anyway",
+"☁ Sobrescribir en Drive":"☁ Overwrite in Drive",
+"Editar ficha técnica":"Edit datasheet",
+"Nueva ficha técnica":"New datasheet",
+"Guarda la URL oficial, sube el PDF, o ambas. El PDF queda una sola vez en la biblioteca local":"Save the official URL, upload the PDF, or both. The PDF stays only once in the local library",
+"(deduplicado por SHA-256), el proyecto solo guarda la referencia y la ficha queda clasificada":"(deduplicated by SHA-256), the project stores only the reference and the datasheet is classified",
+"en la especialidad elegida para las descargas.":"under the chosen specialty for downloads.",
+"Agregar ficha":"Add datasheet",
+"Título":"Title",
+"Ficha técnica sirena-estrobo":"Horn-strobe datasheet",
+"Especialidad (apartado)":"Specialty (section)",
+"Etiquetas":"Tags",
+"NAC, estrobo, 75 cd":"NAC, strobe, 75 cd",
+"URL de la ficha (opcional)":"Datasheet URL (optional)",
+"Vincular a dispositivo/equipo (opcional)":"Link to device/equipment (optional)",
+"PDF de la ficha (opcional)":"Datasheet PDF (optional)",
+"La URL de la ficha debe empezar con http:// o https://":"The datasheet URL must start with http:// or https://",
+"El archivo adjunto no parece un PDF.":"The attached file does not look like a PDF.",
+"Ese PDF ya estaba en la biblioteca; se reutiliza sin duplicar.":"That PDF was already in the library; it is reused without duplicating.",
+"No se pudo cargar la librería de PDF (verificar que exista el archivo assets/libs/pdf-lib.min.js junto a la página).":"Could not load the PDF library (check that the file assets/libs/pdf-lib.min.js exists next to the page).",
+"No hay fichas para compilar en este apartado.":"There are no datasheets to compile in this section.",
+"Generando compilado de fichas por especialidad…":"Generating datasheet compilation by specialty…",
+"PDF incluido en este compilado":"PDF included in this compilation",
+"Descargada de su URL e incluida":"Downloaded from its URL and included",
+"PDF no legible; se omite del compilado":"Unreadable PDF; omitted from the compilation",
+"Compilado generado: portada + índice general + separadores por especialidad.":"Compilation generated: cover + general index + separators by specialty.",
+"PDF en esta carpeta":"PDF in this folder",
+"Sin fichas en esta especialidad.":"No datasheets in this specialty.",
+"Fichas técnicas por especialidad":"Datasheets by specialty",
+"No se pudo cargar la librería ZIP (verificar que exista el archivo assets/libs/jszip.min.js junto a la página).":"Could not load the ZIP library (check that the file assets/libs/jszip.min.js exists next to the page).",
+"No hay fichas para descargar en este apartado.":"There are no datasheets to download in this section.",
+"No se pudo cargar la librería ZIP (verificar que exista el archivo assets/libs/jszip.min.js junto a la página).":"Could not load the ZIP library (check that the file assets/libs/jszip.min.js exists next to the page).",
+"El ZIP no contiene un archivo de proyecto .moon (¿es un ZIP de solo fichas? Para reimportar el proyecto se necesita el ZIP descargado con «Descargar proyecto» incluyendo las fichas).":"The ZIP does not contain a .moon project file (is it a datasheets-only ZIP? To reimport the project you need the ZIP downloaded with “Download project” including datasheets).",
+"El archivo de proyecto dentro del ZIP no es válido.":"The project file inside the ZIP is not valid.",
+"El archivo no es un proyecto .moon válido de esta plataforma.":"The file is not a valid .moon project for this platform.",
+"El archivo no es un proyecto válido de esta plataforma.":"The file is not a valid project for this platform.",
+"Proyecto":"Project",
+"No se pudo importar el archivo.":"Could not import the file.",
+"No se pudo iniciar la plataforma":"Could not start the platform",
+"Compilado de fichas técnicas por especialidad":"Datasheet compilation by specialty",
+"Índice general de fichas técnicas":"General datasheet index",
+"Índice general (continuación)":"General index (continued)",
+"por especialidad":"by specialty",
+"Especialidades":"Specialties",
+"Índice de esta especialidad":"Index for this specialty",
+"índice (continuación)":"index (continued)",
+"ESPECIALIDAD":"SPECIALTY",
+"Panel de detección (ejemplo)":"Detection panel (example)",
+"Panel de detección":"Detection panel",
+"Panel y componentes":"Panel and components",
+"Panel (CPU, fuente, tarjeta de lazo, display)":"Panel (CPU, power supply, loop card, display)",
+"Lazo cargado (promedio por lazo)":"Loaded loop (average per loop)",
+"Circuitos NAC en alarma":"NAC circuits in alarm",
+"Salidas auxiliares / módulos":"Auxiliary outputs / modules",
+"Equipo":"Device",
+"Hay":"There are",
+"con":"with",
+"en":"in",
+"Ancho (pulgadas)":"Width (inches)",
+"Peralte (pulgadas)":"Depth (inches)",
+"Peralte útil (pulgadas)":"Usable depth (inches)",
+"Anchos de bandeja (pulgadas, separados por coma)":"Tray widths (inches, comma-separated)",
+"Peraltes fondo sólido (pulgadas)":"Solid-bottom depths (inches)",
+"Peraltes útiles escalerilla (pulgadas)":"Ladder usable depths (inches)",
+"Fichas técnicas":"Datasheets",
+"pag.":"page",
+"ficha(s)":"datasheet(s)",
+"carpeta":"folder",
+"Índice general (continuación)":"General index (continued)",
+"Valor exacto:":"Exact value:",
+"Designación métrica usual:":"Usual metric designator:",
+};
+const I18N_PHRASES=[
+["Sin resultados para","No results for"],
+["Todas las fichas","All datasheets"],
+["Fichas técnicas de","Datasheets for"],
+["La especialidad de","The specialty"],
+[", con confirmación",", with confirmation"],
+["Colapsar ","Collapse "],
+["Expandir ","Expand "],
+["＋ Desde catálogo (","＋ From catalog ("],
+["El cálculo de baterías usa","The battery calculation uses"],
+["lazo(s) y el panel admite máximo","loop(s) and the panel allows at most"],
+["Catálogo de equipos (","Equipment catalog ("],
+["Catálogo de módulos (","Module catalog ("],
+["Catálogo de dispositivos NAC (","NAC device catalog ("],
+["módulo(s)","module(s)"],
+["máx ","max. "],
+["lazo(s)","loop(s)"],
+["disp.","dev."],
+["circuito(s) voceo","voice evacuation circuit(s)"],
+["bocinas","speakers"],
+["Ver en Caída de tensión (","View in Voltage drop ("],
+["Ver en Voceo (","View in Voice evacuation ("],
+["circuito(s))","circuit(s))"],
+["Medidas ","Dimensions "],
+["Módulos de ","Modules of "],
+["se parte del voltaje mínimo de batería (","it starts from the minimum battery voltage ("],
+["si el voltaje en ese dispositivo cae debajo de","if the voltage at that device falls below"],
+["A total ·","A total ·"],
+["sin calibre","no gauge"],
+["vacío","empty"],
+["Sobrecarga: el equipo entrega","Overload: the device delivers"],
+["A y su máximo es","A and its maximum is"],
+["A. Redistribuir dispositivos o agregar otra fuente remota.","A. Redistribute devices or add another remote power supply."],
+["del NAC","of the NAC"],
+["Calibre mínimo viable:","Minimum viable gauge:"],
+["Ningún calibre cumple ≥","No gauge meets ≥"],
+["recorrido","run"],
+["Este NAC supera su máximo de","This NAC exceeds its maximum of"],
+["Resistencia","Resistance"],
+["circuito(s)","circuit(s)"],
+["W disponibles","W available"],
+["sin potencia de voceo definida","no voice evacuation power defined"],
+["última ","last "],
+["Equipo sobrecargado: los taps suman","Device overloaded: taps add up to"],
+["W y dispone de","W and it has"],
+["Ocupación alta (","High loading ("],
+["): queda poca reserva para crecimiento o pérdidas.","): little reserve remains for growth or losses."],
+["Última bocina","Last speaker"],
+["SPL mín","Min. SPL"],
+["potencia total","total power"],
+["longitud","length"],
+["voltaje en la última bocina","voltage at the last speaker"],
+["atenuación acumulada","accumulated attenuation"],
+["SPL mínimo al objetivo","Minimum SPL at target"],
+["lazos idénticos","identical loops"],
+["Detectores máx. / lazo (vacío = panel:","Max. detectors / loop (empty = panel:"],
+["Módulos máx. / lazo (vacío = panel:","Max. modules / loop (empty = panel:"],
+["⚠ Este lazo excede su capacidad:","⚠ This loop exceeds its capacity:"],
+["detectores (máx.","detectors (max."],
+["módulos (máx.","modules (max."],
+["dispositivos en total (máx.","devices in total (max."],
+[". Repartir dispositivos en otro lazo o ajustar la capacidad si el panel lo permite.",". Move devices to another loop or adjust the capacity if the panel allows it."],
+["Subtotal por lazo (","Subtotal per loop ("],
+["dispositivos)","devices)"],
+["Total del grupo (×","Group total (×"],
+["lazos)","loops)"],
+["Consumos unitarios de ficha técnica; los precargados son referencia genérica sin marca","Per-unit datasheet draws; preloaded ones are generic unbranded references"],
+["(detector 0.3 mA, módulo 1.0 mA en standby). ☆ guarda el tipo en el catálogo reutilizable.","(detector 0.3 mA, module 1.0 mA in standby). ☆ saves the type to the reusable catalog."],
+["Peor escenario documentado: lazo lleno (","Documented worst case: full loop ("],
+["detectores +","detectors +"],
+["módulos) con consumo estándar por lazo editable; por defecto 300 mA standby / 400 mA alarma.","modules) with editable standard per-loop draw; default 300 mA standby / 400 mA alarm."],
+["Al cambiar a «Por dispositivos» se conservan las cantidades registradas.","Switching to “By devices” keeps the recorded quantities."],
+["Aporta al banco: standby","Contributes to the bank: standby"],
+["mA por lazo ×","mA per loop ×"],
+["recarga ≈","recharge ≈"],
+["min · factor ×","min · factor ×"],
+["% de uso","% used"],
+["⚠ Este equipo aún no tiene módulos/tarjetas con su consumo base (standby/alarma de su electrónica y cargador).","⚠ This device has no modules/cards with its base draw yet (standby/alarm of its electronics and charger)."],
+["Sin ese dato el cálculo subestima el banco: agregarlo en el bloque «Módulos / tarjetas» de abajo o en su ficha de Equipos.","Without that data the calculation underestimates the bank: add it in the “Modules / cards” block below or in its Equipment record."],
+["× 12 V en serie","× 12 V in series"],
+["Ah (manual)","Ah (manual)"],
+["Ah standby (","Standby Ah ("],
+["Ah alarma (","Alarm Ah ("],
+["Ah requeridos (×","Required Ah (×"],
+["Tamaño comercial mínimo que cumple:","Minimum commercial size that passes:"],
+["Ah</b> por batería","Ah</b> per battery"],
+["en serie para","in series for"],
+["La elegida tiene reserva de","The selected one has a reserve of"],
+["La elegida no alcanza; subir al menos a","The selected one is not enough; increase to at least"],
+["Ningún tamaño de la lista alcanza","No size in the list reaches"],
+["Ah; agregar un tamaño mayor en Configuración, usar capacidad manual o repartir la carga en más equipos.","Ah; add a larger size in Settings, use a manual capacity or split the load across more devices."],
+["⚠ La batería elegida (","⚠ The selected battery ("],
+["Ah) supera la máxima soportada por el equipo (","Ah) exceeds the maximum supported by the device ("],
+["Ah según su ficha): verificar gabinete y cargador, o usar caja de baterías externa aprobada por el fabricante.","Ah per its record): check cabinet and charger, or use an external battery box approved by the manufacturer."],
+["⚠ El cargador de","⚠ The"],
+["A no alcanza para recargar el banco en 48 h:","A charger is not enough to recharge the bank in 48 h:"],
+["se requieren ≈","approximately"],
+["A</b> (Ah requeridos ÷ 48 + corriente standby). Considerar cargador mayor o banco más chico.","A</b> are required (required Ah ÷ 48 + standby current). Consider a larger charger or a smaller bank."],
+["Cargador de","Charger of"],
+["A: alcanza para recargar en 48 h (se requieren ≈","A: enough to recharge in 48 h (approximately"],
+["Recarga en 48 h: se requieren ≈","48 h recharge: approximately"],
+["A</b> de cargador","A</b> of charger are required"],
+["(Ah requeridos ÷ 48 + corriente standby). Capturar la capacidad del cargador en la ficha del equipo para verificarla automáticamente.","(required Ah ÷ 48 + standby current). Enter the charger capacity in the device record to verify it automatically."],
+["Lazos de ","Loops of "],
+["/ máx","/ max."],
+["por dispositivos","by devices"],
+["peor escenario","worst case"],
+["Catálogo de dispositivos de lazo (","Loop device catalog ("],
+["NAC de ","NACs of "],
+["Auxiliares de ","Auxiliaries of "],
+["carga real del NAC:","actual NAC load:"],
+["mA en alarma","mA in alarm"],
+["estimación voceo:","voice evacuation estimate:"],
+["· difiere de lo capturado","· differs from entered value"],
+["Standby de un NAC ≈ 0 (solo supervisión); alarma = suma de consumos de sus dispositivos. Valores editables; «↻ Usar» los refresca desde Caída de tensión/Voceo.","NAC standby ≈ 0 (supervision only); alarm = sum of its devices' draws. Editable values; “↻ Use” refreshes them from Voltage drop/Voice evacuation."],
+["Canalizaciones · ","Raceways · "],
+["Ancho (","Width ("],
+["Peralte útil (","Usable depth ("],
+["Peralte (","Depth ("],
+["✓ La bandeja","✓ The"],
+["soporta el cableado al","supports the cabling at"],
+["% de ocupación.","% fill."],
+["✕ No cabe: faltan","✕ Does not fit:"],
+["mm² de capacidad ajustada.","mm² of adjusted capacity are missing."],
+["Con el mismo peralte, el ancho mínimo que cumple es","With the same depth, the minimum width that passes is"],
+["Vista manual ·","Manual view ·"],
+["ocupación real","actual fill"],
+["% de","% of"],
+["% máx","% max."],
+["in (","″ ("],
+["mm) · ocupación","mm) · fill"],
+["Usar ","Use "],
+["Especialidad anterior no reconocida:","Previous unrecognized specialty:"],
+["Vinculada a:","Linked to:"],
+["Archivo:","File:"],
+["Fichas técnicas · ","Datasheets · "],
+["ficha(s) en esta especialidad","datasheet(s) in this specialty"],
+["Carpeta en descargas:","Download folder:"],
+["ficha(s)","datasheet(s)"],
+["sin clasificar","unclassified"],
+["en el proyecto.","in the project."],
+["Se pueden reasignar a su especialidad desde","They can be reassigned to their specialty from"],
+["con el selector «Especialidad» de cada ficha.","with each datasheet's “Specialty” selector."],
+["Sin fichas en","No datasheets in"],
+["Las que se agreguen desde aquí quedan clasificadas en","Those added from here are classified under"],
+["y así saldrán en el compilado y en el ZIP.","and will appear that way in the compilation and ZIP."],
+["«Descargar ZIP» entrega sus PDFs en","“Download ZIP” delivers its PDFs in"],
+["Fichas sin especialidad asignada (p. ej. de versiones anteriores).","Datasheets with no specialty assigned (e.g. from earlier versions)."],
+["Reasignar cada una con su selector «Especialidad» para que se clasifique en las descargas.","Reassign each one with its “Specialty” selector so it is classified in downloads."],
+["Sin fichas en esta especialidad todavía.","No datasheets in this specialty yet."],
+["disponibles","available"],
+["Usada en","Used in"],
+["proyecto(s)","project(s)"],
+["Ficha «","Datasheet “"],
+["» clasificada en","” classified under"],
+["Nueva plantilla de","New template:"],
+["Agregar panel","Add panel"],
+["Agregar fuente remota","Add remote power supply"],
+["Agregar amplificador","Add amplifier"],
+["Se quitaron NAC con","NACs with"],
+["dispositivo(s).","device(s) were removed."],
+["Ya existe una plantilla de","A template already exists for"],
+["con exactamente los mismos parámetros.","with exactly the same parameters."],
+["¿Guardarla de todos modos como copia?","Save it anyway as a copy?"],
+["¿Agregar el equipo de todos modos?","Add the device anyway?"],
+["agregado al registro de Equipos.","added to the Equipment registry."],
+["Se agrega a «","It is added to “"],
+["» y alimenta su cálculo de baterías. También se guarda en el catálogo de módulos.","” and feeds its battery calculation. It is also saved to the module catalog."],
+["Ya existe","Already exists:"],
+["con los mismos parámetros. ¿Guardarlo de todos modos?","with the same parameters. Save it anyway?"],
+["con exactamente los mismos parámetros. ¿Agregarlo de todos modos?","with exactly the same parameters. Add it anyway?"],
+["mód.","mod."],
+["Circuito de voceo","Voice evacuation circuit"],
+["Circuito NAC","NAC circuit"],
+["Fuente FE-01 (ejemplo)","Power supply FE-01 (example)"],
+["Amplificador A1 (ejemplo)","Amplifier A1 (example)"],
+["Cuarto eléctrico","Electrical room"],
+["Circuito de bocinas Nivel 1","Level 1 speaker circuit"],
+["Bocina de muro","Wall speaker"],
+["Proyecto descargado como","Project downloaded as"],
+["(ligero, sin PDFs).","(lightweight, without PDFs)."],
+["en el proyecto; descarga ZIP con carpetas por especialidad","in the project; downloads ZIP with folders by specialty"],
+["Escribe un nombre de archivo válido (sin caracteres como","Type a valid file name (without characters such as"],
+["Se descargará:","Will download:"],
+["+ fichas por especialidad e índice.","+ datasheets by specialty and index."],
+["(solo el proyecto, sin fichas).","(project only, without datasheets)."],
+["Carpeta:","Folder:"],
+["Lista actualizada:","List updated:"],
+["Permiso:","Permission:"],
+["(mínimo)","(minimum)"],
+["Permiso que se pedirá:","Permission that will be requested:"],
+["Estructura que se crea en el Drive de cada usuario:","Structure created in each user's Drive:"],
+["/ carpeta por proyecto","/ folder per project"],
+[", con el archivo .moon dentro y,",", with the .moon file inside and,"],
+["si se elige al sincronizar, subcarpetas de fichas por especialidad con sus PDFs.","if chosen when syncing, datasheet subfolders by specialty with their PDFs."],
+["Guardar la versión local en","Save the local version in"],
+["Local: actualizado el","Local: updated on"],
+["actualizado el","updated on"],
+["Google Drive conectado. Proyectos en","Google Drive connected. Projects in"],
+["Google Drive respondió con un error (","Google Drive responded with an error ("],
+["). Inténtalo de nuevo.","). Try again."],
+["No se pudo leer esta carpeta de Drive:","Could not read this Drive folder:"],
+["Subiendo ficha","Uploading datasheet"],
+["Bajando ficha","Downloading datasheet"],
+["Conservando la versión actual de Drive en «","Keeping the current Drive version in “"],
+["copia Drive","Drive copy"],
+["copia local","local copy"],
+["Subiendo ","Uploading "],
+[" a Drive…"," to Drive…"],
+["Destino:","Destination:"],
+["Origen:","Source:"],
+["con PDF local; se guardan en subcarpetas por especialidad","with local PDF; stored in subfolders by specialty"],
+["; si no se marca, las fichas que ya están en Drive quedan como están","; if unchecked, datasheets already in Drive stay as they are"],
+["Proyecto guardado en Drive:","Project saved in Drive:"],
+["Fichas:","Datasheets:"],
+["PDF(s) por especialidad.","PDF(s) by specialty."],
+["La versión anterior quedó en «","The previous version was kept in “"],
+["los PDFs se restauran en la biblioteca local, clasificados por especialidad","PDFs are restored to the local library, classified by specialty"],
+["esta carpeta de Drive no tiene subcarpeta de fichas","this Drive folder has no datasheet subfolder"],
+["» actualizado en este navegador desde Drive","” updated in this browser from Drive"],
+["ficha(s) PDF restaurada(s)","PDF datasheet(s) restored"],
+["La versión local anterior quedó como «","The previous local version was kept as “"],
+["Proyecto «","Project “"],
+["» creado y guardado en este navegador.","” created and saved in this browser."],
+["(copia)","(copy)"],
+["Se eliminará","Will be deleted"],
+["de este navegador. Las fichas de la biblioteca no se borran.","from this browser. Library datasheets are not deleted."],
+["La copia de Google Drive (","The Google Drive copy ("],
+[") <b>no</b> se borra y podrá bajarse de nuevo.",") is <b>not</b> deleted and can be downloaded again."],
+["Sin una descarga previa del archivo .moon (o del ZIP con fichas), no podrá recuperarse.","Without a prior download of the .moon file (or ZIP with datasheets), it cannot be recovered."],
+["y todos sus cálculos de este proyecto.","and all its calculations in this project."],
+["Sus fichas técnicas no se borran: quedan en «","Its datasheets are not deleted: they stay in “"],
+["» para reasignarlas a otra especialidad.","” to reassign them to another specialty."],
+["del registro único:","from the single registry:"],
+["desaparece de Equipos, Caída de tensión, Voceo y Baterías, con sus módulos, NAC/circuitos y su cálculo de baterías.","it disappears from Equipment, Voltage drop, Voice evacuation and Batteries, with its modules, NACs/circuits and battery calculation."],
+["Equipo «","Device “"],
+["» agregado desde el catálogo.","” added from the catalog."],
+["Existe una plantilla idéntica de","An identical template exists for"],
+[". ¿Guardarla de todos modos como copia?",". Save it anyway as a copy?"],
+["Se copia a «","It is copied to “"],
+["» y queda editable sin afectar el catálogo.","” and remains editable without affecting the catalog."],
+["Existe un módulo idéntico (","An identical module exists ("],
+["). ¿Guardarlo de todos modos como copia?","). Save it anyway as a copy?"],
+["con exactamente los mismos parámetros","with exactly the same parameters"],
+["¿Agregarlo de todos modos?","Add it anyway?"],
+["Existe un dispositivo idéntico (","An identical device exists ("],
+["). ¿Agregarlo de todos modos como copia?","). Add it anyway as a copy?"],
+["con los mismos parámetros. ¿Agregarlo de todos modos?","with the same parameters. Add it anyway?"],
+["en peor escenario:","in worst case:"],
+["módulos, 300 mA standby / 400 mA alarma por lazo (editable).","modules, 300 mA standby / 400 mA alarm per loop (editable)."],
+["Existe un tipo idéntico (","An identical type exists ("],
+["Carga actual aplicada:","Current load applied:"],
+["Carga actual aplicada en","Current load applied on"],
+["circuito(s) de «","circuit(s) of “"],
+["Se vaciarán los módulos, lazos, filas manuales y auxiliares de ejemplo de","The example modules, loops, manual rows and auxiliaries of"],
+["para capturar los consumos reales de su ficha técnica. Los parámetros (24 h, 5 min, ×1.25) y sus circuitos NAC se conservan.","will be cleared to enter the actual draws from its datasheet. Parameters (24 h, 5 min, ×1.25) and its NAC circuits are kept."],
+["Diámetro ajustado al mínimo necesario:","Diameter adjusted to the required minimum:"],
+["Fichas guardadas en este navegador,","Datasheets stored in this browser,"],
+["agrupadas por su especialidad. Al agregarlas, el proyecto guarda solo la referencia","grouped by specialty. When added, the project stores only the reference"],
+["y quedan clasificadas en","and they are classified under"],
+[", el apartado desde el que se agregan.",", the section from which they are added."],
+["y quedan clasificadas en la especialidad de cada ficha.","and they are classified under each datasheet's specialty."],
+["Ya está en","Already in"],
+["Agregar a","Add to"],
+["» vinculada en","” linked under"],
+["Volverán los valores por defecto de referencia (resistencias, Tabla 4, bandejas, baterías y umbrales).","Reference default values will return (resistances, Table 4, trays, batteries and thresholds)."],
+["Los proyectos y fichas no se tocan.","Projects and datasheets are not touched."],
+["Se borrará el PDF de","The PDF of"],
+["de este navegador.","will be deleted from this browser."],
+["El registro","The record"],
+["y su link se conservan","and its link are kept"],
+["se conserva","is kept"],
+[", y los proyectos que la usan quedan como «solo link».",", and projects using it become “link only”."],
+["y su PDF","and its PDF"],
+["Los proyectos que la referencian conservarán sus metadatos y link, pero ya no tendrán el PDF local.","Projects referencing it will keep their metadata and link, but will no longer have the local PDF."],
+["todos los proyectos","all projects"],
+["todas las fichas y sus PDFs","all datasheets and their PDFs"],
+["los catálogos (dispositivos, equipos y módulos)","the catalogs (devices, equipment and modules)"],
+["la configuración (volverá a los valores por defecto)","the settings (will return to default values)"],
+["TODOS los datos guardados (proyectos, fichas, PDFs, catálogo y configuración)","ALL stored data (projects, datasheets, PDFs, catalog and settings)"],
+["Se borrará","Will be deleted"],
+["Descargar antes","Download first"],
+["los proyectos como archivo .moon (o ZIP con fichas) para conservarlos:","projects as .moon files (or ZIP with datasheets) to keep them:"],
+["esto no se puede deshacer.","this cannot be undone."],
+["Sincronizar este proyecto con Google Drive","Sync this project with Google Drive"],
+["» guardada en","” saved under"],
+["con PDF en la biblioteca local.","with PDF in the local library."],
+["Generando compilado de","Generating compilation for"],
+["Solo link (no se pudo descargar):","Link only (could not download):"],
+["Solo link:","Link only:"],
+["ficha(s) - pag.","datasheet(s) - page"],
+["- pag.","- page"],
+["Fichas técnicas -","Datasheets -"],
+["Cliente:","Client:"],
+["Ubicación:","Location:"],
+["Fecha:","Date:"],
+["Fichas incluidas:","Datasheets included:"],
+["especialidad(es)","specialty(ies)"],
+["ficha(s) · carpeta fichas/","datasheet(s) · folder fichas/"],
+["Compilado de","Compilation for"],
+["generado: portada + índice + fichas.","generated: cover + index + datasheets."],
+["No se pudo generar el compilado:","Could not generate the compilation:"],
+["Paquete descargado:","Package downloaded:"],
+["PDF(s) en subcarpetas por especialidad","PDF(s) in subfolders by specialty"],
+["+ índice con los enlaces de solo link.","+ index with link-only links."],
+["No se pudo descargar el ZIP:","Could not download the ZIP:"],
+["Fichas descargadas en ZIP clasificado por especialidad:","Datasheets downloaded in ZIP classified by specialty:"],
+["+ índice con enlaces.","+ index with links."],
+["No se pudo descargar el ZIP de fichas:","Could not download the datasheet ZIP:"],
+["(importado)","(imported)"],
+["» importado","” imported"],
+["ficha(s) sin clasificar para reasignar.","unclassified datasheet(s) to reassign."],
+["(ejemplo: sustituir por la carga real de los NAC)","(example: replace with the actual NAC load)"],
+["(ejemplo)","(example)"],
+["· Alarma","· Alarm"],
+["Banco ","Bank "],
+[" en "," in "],
+["La bandeja escalerilla de","The ladder tray,"],
+["La bandeja fondo sólido de","The solid-bottom tray,"],
+["La bandeja malla de","The wire mesh tray,"],
+["La bandeja organizador de","The organizer tray,"],
+["Voz y datos","Voice and data"],
+["Control de accesos","Access control"],
+["Audio y video","Audio and video"],
+["Detección de humo y alarmas","Smoke detection and alarms"],
+["Sin clasificar","Unclassified"],
+["Fuente remota","Remote power supply"],
+["Comunicación de bomberos","Firefighters' communication"],
+["Detección y voceo","Detection and voice evacuation"],
+["Fondo sólido","Solid bottom"],
+["Escalerilla","Ladder"],
+["Organizador","Organizer"],
+[".zip con",".zip with"],
+["» importado con","” imported with"],
+["Drive con ","Drive with "],
+["Capacidad ajustada","Adjusted capacity"],
+["cumple ✓","passes ✓"],
+["no cumple ✕","does not pass ✕"],
+["política de privacidad y condiciones de uso","privacy policy and terms of use"],
+];
+/* Los textos largos del diccionario exacto tambien actuan como frases:
+   muchos parrafos se concatenan sin etiquetas y llegan como un solo nodo. */
+const I18N_PHRASE_RES=I18N_PHRASES.concat(
+    Object.entries(I18N_EXACT).filter(([es])=>es.length>=28))
+  .sort((a,b)=>b[0].length-a[0].length)
+  .map(([es,en])=>{
+    const escRe=es.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    const pre=/^[\p{L}\p{N}]/u.test(es)?"(^|[^\\p{L}\\p{N}])":"(^|)";
+    const post=/[\p{L}\p{N}]$/u.test(es)?"(?![\\p{L}\\p{N}])":"";
+    return{re:new RegExp(pre+"(?:"+escRe+")"+post,"gu"),en,len:es.length};
+  });
+const i18nCache=new Map();
+function trText(s,minPhrase){
+  if(LANG!=="en"||typeof s!=="string") return s;
+  const key=(minPhrase||0)+"|"+s;
+  if(i18nCache.has(key)) return i18nCache.get(key);
+  let out=s;
+  const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const core=m[2].replace(/\u00a0/g," ");
+  if(core&&/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(core)){
+    if(Object.prototype.hasOwnProperty.call(I18N_EXACT,core))
+      out=m[1]+I18N_EXACT[core]+m[3];
+    else{
+      let t=core;
+      for(const p of I18N_PHRASE_RES){
+        if(p.len<(minPhrase||0)) continue;
+        t=t.replace(p.re,(m,prefix)=>prefix+p.en);
+      }
+      out=m[1]+t+m[3];
+    }
+  }
+  i18nCache.set(key,out);
+  return out;
+}
+const tr=s=>trText(s,0);
+function applyI18n(root){
+  if(LANG!=="en"||!root) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode(n){
+      const p=n.parentElement;
+      if(!p) return NodeFilter.FILTER_REJECT;
+      if(p.closest("script,style,textarea")) return NodeFilter.FILTER_REJECT;
+      return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }});
+  const nodes=[];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+    const heading=n.parentElement.closest("h1,h2,h3,.t");
+    const t=trText(n.nodeValue,heading?10:0);
+    if(t!==n.nodeValue) n.nodeValue=t;
+  });
+  root.querySelectorAll("[title],[placeholder],[aria-label],[data-l]").forEach(el=>{
+    ["title","placeholder","aria-label","data-l"].forEach(attr=>{
+      const v=el.getAttribute(attr);
+      if(v){const t=trText(v,0); if(t!==v) el.setAttribute(attr,t);}
+    });
+  });
+}
+function updateLangUI(){
+  document.documentElement.lang=LANG==="en"?"en":"es-MX";
+  const b=document.getElementById("btn-lang");
+  if(b){
+    b.textContent=LANG==="en"?"ES":"EN";
+    const label=LANG==="en"?"Cambiar a español":"Switch to English";
+    b.title=label; b.setAttribute("aria-label",label);
+  }
+}
+function setLang(lang){
+  LANG=lang==="en"?"en":"es";
+  try{localStorage.setItem("moonlight-lang",LANG)}catch(e){}
+  i18nCache.clear();
+  updateLangUI();
+  /* La barra superior y el pie son estáticos: se restauran desde su
+     HTML original en español y luego se traducen si toca. */
+  if(window.__staticES){
+    document.querySelector(".topbar").outerHTML=window.__staticES.topbar;
+    document.querySelector("footer.foot").outerHTML=window.__staticES.footer;
+    updateLangUI();
+    const sel=document.querySelector("[data-theme-select]");
+    if(sel&&typeof state!=="undefined") sel.value=state.config.theme;
+  }
+  if(typeof render==="function"&&typeof state!=="undefined"&&state.loaded) render();
+  if(LANG==="en"){
+    applyI18n(document.querySelector(".topbar"));
+    applyI18n(document.querySelector("footer.foot"));
+    updateLangUI();
+  }
+  if(typeof setSaveState==="function") setSaveState(false);
+}
+
+/* ---------------- pulgadas fraccionarias ----------------
+   Las medidas en pulgadas se muestran como fracción mixta a la
+   1/16" más cercana (3.7525 -> 3 3/4"), con el valor exacto en el
+   tooltip y, donde cabe, la conversión a mm en texto más pequeño.
+   Para tamaños comerciales de tubería se usa la designación métrica
+   usual de la industria (la de la Tabla 4 del proyecto); para medidas
+   libres, conversión directa x25.4 redondeada. Los campos de captura
+   siguen aceptando decimales. */
+function fmtInch(v){
+  const n=num(v); if(!isFinite(n)) return String(v);
+  const sign=n<0?"-":"", a=Math.abs(n);
+  let whole=Math.floor(a), sixteenths=Math.round((a-whole)*16);
+  if(sixteenths===16){whole++;sixteenths=0}
+  if(!sixteenths) return sign+whole;
+  let numr=sixteenths, den=16;
+  while(numr%2===0){numr/=2;den/=2}
+  return sign+(whole?whole+" ":"")+numr+"/"+den;
+}
+const inchMm=v=>Math.round(num(v)*25.4);
+function inchTitle(v,mm){
+  const exact=String(v).replace(".",LANG==="en"?".":".");
+  return tr("Valor exacto:")+" "+exact+" in"+(mm!==undefined?" ≈ "+mm+" mm":"");
+}
+/* HTML: fracción + mm pequeño. mmOverride para designación comercial. */
+function inchHTML(v,mmOverride){
+  const mm=mmOverride!==undefined?mmOverride:inchMm(v);
+  return '<span class="inch" title="'+esc(inchTitle(v,mm))+'">'+fmtInch(v)+'″ '+
+    '<span class="mm-note">('+mm+' mm)</span></span>';
+}
+/* Texto plano (opciones de select, toast): fracción + mm. */
+function inchText(v,mmOverride){
+  const mm=mmOverride!==undefined?mmOverride:inchMm(v);
+  return fmtInch(v)+'″ ('+mm+' mm)';
+}
+/* Tamaño comercial de tubería: ya viene como fracción ("1 1/4"). */
+function tubeSizeHTML(size,metric){
+  return '<span class="inch" title="'+esc(tr("Designación métrica usual:")+" "+metric+" mm")+'">'+
+    esc(size)+'″ <span class="mm-note">('+esc(metric)+' mm)</span></span>';
+}
+
 const GAUGES=[10,12,14,16,18];
 /* Campos numéricos: se editan como texto decimal (inputmode="decimal") para
    aceptar punto y coma, estados intermedios ("6.", ".5", vacío) y conservar
@@ -509,7 +1980,7 @@ function enhanceNumericInputs(root){
     if(el.parentElement&&el.parentElement.classList.contains("numwrap")) return;
     const wrap=document.createElement("span"); wrap.className="numwrap";
     el.parentNode.insertBefore(wrap,el); wrap.appendChild(el);
-    [["1","up","▲","Aumentar"],["-1","down","▼","Disminuir"]].forEach(([dir,cls,glyph,label])=>{
+    [["1","up","▲",tr("Aumentar")],["-1","down","▼",tr("Disminuir")]].forEach(([dir,cls,glyph,label])=>{
       const b=document.createElement("button");
       b.type="button"; b.tabIndex=-1; b.className="spin "+cls;
       b.dataset.spin=dir; b.textContent=glyph;
@@ -936,7 +2407,7 @@ let saveTimer=null;
 function setSaveState(saving){
   const el=$("#save-state"); if(!el) return;
   el.classList.toggle("saving",!!saving);
-  el.querySelector(".lbl").textContent=!idbOK?"Sin almacenamiento local":(saving?"Guardando…":"Guardado local");
+  el.querySelector(".lbl").textContent=tr(!idbOK?"Sin almacenamiento local":(saving?"Guardando…":"Guardado local"));
 }
 function autosave(){
   setSaveState(true);
@@ -957,13 +2428,14 @@ async function saveAllCatalog(){for(const c of state.catalog) await idbPut("cata
 /* ---------------- toast / modal ---------------- */
 let toastTimer=null;
 function toast(msg,err){
-  const t=$("#toast"); t.textContent=msg; t.className="show"+(err?" err":"");
+  const t=$("#toast"); t.textContent=tr(msg); t.className="show"+(err?" err":"");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.className=""},3800);
 }
 let modalSubmit=null;
 function openModal(html,onSubmit){
   $("#modal-root").innerHTML='<div class="modal-back" data-action="modal-back"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
   enhanceNumericInputs($("#modal-root"));
+  applyI18n($("#modal-root"));
   modalSubmit=onSubmit||null;
   const first=$("#modal-root input,#modal-root select,#modal-root textarea");
   if(first) setTimeout(()=>first.focus(),60);
@@ -1175,7 +2647,7 @@ function renderProject(){
   const fichaCounts=fichaGroups(p).groups.map(g=>g.items.length);
   let h='<div class="toolbar" style="margin-bottom:4px"><button class="btn ghost sm" data-action="go-dashboard">← Proyectos</button>'+
   '<div class="spacer"></div>'+
-  '<button class="btn sm" data-action="drive-upload" data-id="'+p.id+'" title="Subir o actualizar este proyecto en Google Drive ('+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+'), con confirmación">☁ '+(driveConnected()?(driveEntryForLocal(p)?"Actualizar Drive":"Subir a Drive"):"Google Drive")+'</button>'+
+  '<button class="btn sm" data-action="drive-upload" data-id="'+p.id+'" title="Sincronizar este proyecto con Google Drive ('+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+'), con confirmación">☁ '+(driveConnected()?("Sincronizar con Drive"):"Google Drive")+'</button>'+
   '<button class="btn sm primary" data-action="download-project" data-id="'+p.id+'" title="Descargar el archivo de proyecto .moon, con opción de incluir las fichas técnicas en ZIP">⬇ Descargar proyecto</button></div>'+
   '<h1 class="page" style="margin-top:2px">'+esc(p.name)+'</h1>'+
   '<div class="form-grid" style="max-width:980px">'+
@@ -2082,23 +3554,23 @@ function renderCanalizaciones(spec){
   '<div class="form-grid">'+
   '<label class="fl">Tipo de bandeja<select data-bind="'+cp+'.bandeja.tipo" data-onchange="tray-type">'+
     Object.keys(state.config.bandejaOcup).map(t=>'<option'+(b.tipo===t?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label>'+
-  '<label class="fl">Ancho ('+(esMm?"mm":"in")+')<select data-bind="'+cp+'.bandeja.ancho">'+
-    anchos.map(w=>'<option value="'+w+'"'+(num(b.ancho)===num(w)?" selected":"")+'>'+w+' '+(esMm?"mm":"in")+'</option>').join("")+
-    (anchos.map(num).includes(num(b.ancho))?"":'<option value="'+esc(b.ancho)+'" selected>'+esc(b.ancho)+'</option>')+'</select></label>'+
+  '<label class="fl">Ancho ('+(esMm?"mm":"pulgadas")+')<select data-bind="'+cp+'.bandeja.ancho">'+
+    anchos.map(w=>'<option value="'+w+'"'+(num(b.ancho)===num(w)?" selected":"")+'>'+(esMm?w+" mm":inchText(w))+'</option>').join("")+
+    (anchos.map(num).includes(num(b.ancho))?"":'<option value="'+esc(b.ancho)+'" selected>'+(esMm?esc(b.ancho)+" mm":inchText(b.ancho))+'</option>')+'</select></label>'+
   (peraltes
-    ?'<label class="fl">Peralte '+(b.tipo==="Escalerilla"?"útil ":"")+'('+(esMm?"mm":"in")+')<select data-bind="'+cp+'.bandeja.peralte">'+
-      peraltes.map(w=>'<option value="'+w+'"'+(num(b.peralte)===num(w)?" selected":"")+'>'+w+' '+(esMm?"mm":"in")+'</option>').join("")+
-      (peraltes.map(num).includes(num(b.peralte))?"":'<option value="'+esc(b.peralte)+'" selected>'+esc(b.peralte)+'</option>')+'</select></label>'
+    ?'<label class="fl">Peralte '+(b.tipo==="Escalerilla"?"útil ":"")+'('+(esMm?"mm":"pulgadas")+')<select data-bind="'+cp+'.bandeja.peralte"'+(esMm?"":' title="'+esc(inchTitle(b.peralte,inchMm(b.peralte)))+'"')+'>'+
+      peraltes.map(w=>'<option value="'+w+'"'+(num(b.peralte)===num(w)?" selected":"")+'>'+(esMm?w+" mm":inchText(w))+'</option>').join("")+
+      (peraltes.map(num).includes(num(b.peralte))?"":'<option value="'+esc(b.peralte)+'" selected>'+(esMm?esc(b.peralte)+" mm":inchText(b.peralte))+'</option>')+'</select></label>'
     :'<label class="fl">Peralte (mm)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="0" data-bind="'+cp+'.bandeja.peralte" value="'+esc(b.peralte)+'" /></label>')+
   '<label class="fl">% ocupación objetivo<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="1" data-max="100" data-bind="'+cp+'.bandeja.ocupacion" value="'+esc(b.ocupacion)+'" /></label>'+
   '</div><div class="kpis">'+
   '<div class="kpi"><div class="k">Capacidad ajustada ('+fmt(b.ocupacion,0)+'%)</div><div class="v">'+fmt0(bc.cap)+' <span class="u">mm²</span></div></div>'+
   '<div class="kpi '+(bc.ok?"ok":"bad")+'"><div class="k">Ocupación real</div><div class="v">'+fmt(bc.real,1)+' <span class="u">% '+(bc.ok?"· cumple ✓":"· no cumple ✕")+'</span></div>'+meterHTML(bc.real/num(b.ocupacion)*100)+'</div>'+
-  '<div class="kpi"><div class="k">Ancho mínimo sugerido</div><div class="v">'+(bc.minAncho!==null?bc.minAncho+' <span class="u">'+(esMm?"mm":"in")+'</span>':"—")+'</div></div>'+
+  '<div class="kpi"><div class="k">Ancho mínimo sugerido</div><div class="v">'+(bc.minAncho!==null?(esMm?bc.minAncho+' <span class="u">mm</span>':inchHTML(bc.minAncho)):"—")+'</div></div>'+
   '</div>'+
-  (bc.ok?'<div class="alert ok">✓ La bandeja '+esc(b.tipo.toLowerCase())+' de '+esc(b.ancho)+' '+(esMm?"mm":"in")+' soporta el cableado al '+fmt(b.ocupacion,0)+'% de ocupación.</div>'
+  (bc.ok?'<div class="alert ok">✓ La bandeja '+esc(b.tipo.toLowerCase())+' de '+(esMm?esc(b.ancho)+" mm":inchHTML(b.ancho))+' soporta el cableado al '+fmt(b.ocupacion,0)+'% de ocupación.</div>'
         :'<div class="alert bad">✕ No cabe: faltan '+fmt0(bc.total-bc.cap)+' mm² de capacidad ajustada.'+
-          (bc.minAncho!==null?' Con el mismo peralte, el ancho mínimo que cumple es <b>'+bc.minAncho+' '+(esMm?"mm":"in")+'</b>.':"")+'</div>')+
+          (bc.minAncho!==null?' Con el mismo peralte, el ancho mínimo que cumple es <b>'+(esMm?bc.minAncho+" mm":inchHTML(bc.minAncho))+'</b>.':"")+'</div>')+
   '</section>';
   /* --- tubería mismo diámetro --- */
   const tm=cz.tubMismo, areaC=areaCable(tm.diam);
@@ -2118,7 +3590,7 @@ function renderCanalizaciones(spec){
   rows.map(r=>{
     const disp=r.area*num(tm.ocupacion)/100;
     const cap=areaC>0?Math.floor(disp/areaC):0;
-    return '<tr><td><b>'+esc(r.size)+' in</b></td><td class="calc">'+esc(r.metric)+'</td>'+
+    return '<tr><td><b>'+tubeSizeHTML(r.size,r.metric)+'</b></td><td class="calc">'+esc(r.metric)+'</td>'+
     '<td class="calc">'+fmt(r.inner,1)+'</td><td class="calc">'+fmt0(r.area)+'</td>'+
     '<td class="calc">'+fmt0(disp)+'</td><td class="calc '+(cap>0?"ok":"bad")+'">'+cap+'</td></tr>';
   }).join("")+'</tbody></table></div></section>';
@@ -2151,15 +3623,15 @@ function renderCanalizaciones(spec){
   '<label class="fl">Tipo de tubería<select data-bind="'+cp+'.tubVarios.tipo">'+
     Object.keys(state.config.tuberias).map(t=>'<option'+(tv.tipo===t?" selected":"")+'>'+esc(t)+'</option>').join("")+'</select></label>'+
   '<label class="fl">Diámetro elegido (manual)<select data-bind="'+cp+'.tubVarios.diametro">'+
-    rowsV.map(r=>'<option value="'+esc(r.size)+'"'+(String(tv.diametro)===r.size?" selected":"")+'>'+esc(r.size)+' in ('+esc(r.metric)+' mm)</option>').join("")+'</select></label>'+
+    rowsV.map(r=>'<option value="'+esc(r.size)+'"'+(String(tv.diametro)===r.size?" selected":"")+'>'+esc(r.size)+'″ ('+esc(r.metric)+' mm)</option>').join("")+'</select></label>'+
   '<label class="fl">% ocupación objetivo<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="1" data-max="100" data-bind="'+cp+'.tubVarios.ocupacion" value="'+esc(tv.ocupacion)+'" /></label>'+
   '</div><div class="grid cols2">'+
-  '<div class="kpi '+(cabe?"ok":"bad")+'" style="margin:0"><div class="k">Vista manual · '+esc(tv.tipo)+' '+esc(sel?sel.size:"")+' in</div>'+
+  '<div class="kpi '+(cabe?"ok":"bad")+'" style="margin:0"><div class="k">Vista manual · '+esc(tv.tipo)+' '+(sel?tubeSizeHTML(sel.size,sel.metric):"")+'</div>'+
   '<div class="v">'+(cabe?"Cabe ✓":"No cabe ✕")+' <span class="u">ocupación real '+fmt(realV,1)+'% de '+fmt(tv.ocupacion,0)+'% máx</span></div>'+
   meterHTML(num(tv.ocupacion)>0?realV/num(tv.ocupacion)*100:0)+'</div>'+
   '<div class="kpi '+(minimo?(cabe?"ok":"warn"):"bad")+'" style="margin:0"><div class="k">Diámetro mínimo automático</div>'+
-  '<div class="v">'+(minimo?esc(minimo.size)+' <span class="u">in ('+esc(minimo.metric)+' mm) · ocupación '+fmt(totalV/minimo.area*100,1)+'%</span>':"Ninguno cumple")+'</div>'+
-  (minimo&&!cabe?'<button class="btn sm primary" data-action="tub-use-min" data-size="'+esc(minimo.size)+'" style="margin-top:6px">Usar '+esc(minimo.size)+' in</button>':"")+
+  '<div class="v">'+(minimo?tubeSizeHTML(minimo.size,minimo.metric)+' <span class="u">· ocupación '+fmt(totalV/minimo.area*100,1)+'%</span>':"Ninguno cumple")+'</div>'+
+  (minimo&&!cabe?'<button class="btn sm primary" data-action="tub-use-min" data-size="'+esc(minimo.size)+'" data-metric="'+esc(minimo.metric)+'" style="margin-top:6px">Usar '+esc(minimo.size)+'″ ('+esc(minimo.metric)+' mm)</button>':"")+
   (minimo&&cabe?'<div style="color:var(--green);font-size:13px;margin-top:6px">✓ El diámetro elegido cumple el mínimo necesario.</div>':"")+
   '</div></div></section>';
   return h;
@@ -2379,7 +3851,7 @@ function renderConfig(){
     const libSorted=state.library.slice().sort((a,b)=>{
       const sa=libSpec(a),sb=libSpec(b);
       if((sa===SIN_CLASIFICAR)!==(sb===SIN_CLASIFICAR)) return sa===SIN_CLASIFICAR?1:-1;
-      return sa.localeCompare(sb,"es")||String(a.title).localeCompare(String(b.title),"es")});
+      return sa.localeCompare(sb,locale())||String(a.title).localeCompare(String(b.title),locale())});
     let libGroup="";
     h+='<h3 style="margin:10px 0 6px">Biblioteca de fichas técnicas por especialidad</h3>'+libSorted.map(l=>{
       const usedIn=state.projects.filter(p=>(p.datasheetRefs||[]).some(r=>r.libraryId===l.id||(r.hash&&r.hash===l.hash))).length;
@@ -2430,7 +3902,7 @@ function renderConfig(){
     h+='<h3 style="margin:10px 0 6px">'+esc(tipo)+'</h3>'+
     '<div class="tbl-wrap"><table class="tbl" style="min-width:520px"><thead><tr><th>Tamaño</th><th class="num">Designación mm</th>'+
     '<th class="num">Ø interno mm</th><th class="num">Área 100% mm²</th></tr></thead><tbody>'+
-    cfg.tuberias[tipo].map((r,i)=>'<tr><td><b>'+esc(r[0])+' in</b></td>'+
+    cfg.tuberias[tipo].map((r,i)=>'<tr><td><b>'+tubeSizeHTML(r[0],r[1])+'</b></td>'+
       '<td class="calc">'+esc(r[1])+'</td>'+
       '<td><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.1" data-min="0" data-bind-config="tuberias.'+tipo+'.'+i+'.2" value="'+esc(r[2])+'" /></td>'+
       '<td><input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="0" data-bind-config="tuberias.'+tipo+'.'+i+'.3" value="'+esc(r[3])+'" /></td></tr>').join("")+
@@ -2443,9 +3915,9 @@ function renderConfig(){
   Object.keys(cfg.bandejaOcup).map(t=>'<label class="fl">'+esc(t)+' (%)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="1" data-max="100" '+
     'data-bind-config="bandejaOcup.'+t+'" value="'+esc(cfg.bandejaOcup[t])+'" /></label>').join("")+'</div>'+
   '<div class="form-grid">'+
-  '<label class="fl">Anchos de bandeja (in, separados por coma)<input type="text" data-bind-config-list="bandejaAnchosIn" value="'+esc(cfg.bandejaAnchosIn.join(", "))+'" /></label>'+
-  '<label class="fl">Peraltes fondo sólido (in)<input type="text" data-bind-config-list="bandejaPeraltesIn" value="'+esc(cfg.bandejaPeraltesIn.join(", "))+'" /></label>'+
-  '<label class="fl">Peraltes útiles escalerilla (in)<input type="text" data-bind-config-list="escalerillaUtil" value="'+esc(cfg.escalerillaUtil.join(", "))+'" /></label>'+
+  '<label class="fl">Anchos de bandeja (pulgadas, separados por coma)<input type="text" data-bind-config-list="bandejaAnchosIn" value="'+esc(cfg.bandejaAnchosIn.join(", "))+'" /></label>'+
+  '<label class="fl">Peraltes fondo sólido (pulgadas)<input type="text" data-bind-config-list="bandejaPeraltesIn" value="'+esc(cfg.bandejaPeraltesIn.join(", "))+'" /></label>'+
+  '<label class="fl">Peraltes útiles escalerilla (pulgadas)<input type="text" data-bind-config-list="escalerillaUtil" value="'+esc(cfg.escalerillaUtil.join(", "))+'" /></label>'+
   '<label class="fl">Anchos de malla (mm)<input type="text" data-bind-config-list="mallaAnchosMm" value="'+esc(cfg.mallaAnchosMm.join(", "))+'" /></label>'+
   '<label class="fl">Peraltes de malla (mm)<input type="text" data-bind-config-list="mallaPeraltesMm" value="'+esc(cfg.mallaPeraltesMm.join(", "))+'" /></label>'+
   '<label class="fl">Tamaños de batería (Ah)<input type="text" data-bind-config-list="bateriaTamanos" value="'+esc(cfg.bateriaTamanos.join(", "))+'" /></label>'+
@@ -2476,6 +3948,12 @@ function render(){
   const dl=$("#btn-download-project");
   if(dl) dl.hidden=!(state.view==="project"&&project());
   enhanceNumericInputs($("#app"));
+  if(LANG==="en"){
+    applyI18n($("#app"));
+    applyI18n(document.querySelector(".topbar"));
+    applyI18n(document.querySelector("footer.foot"));
+    updateLangUI();
+  }
 }
 /* Selector único del campo enfocado, para reencontrarlo tras un re-render. */
 function fieldSelector(el){
@@ -3189,10 +4667,10 @@ function openDownloadProjectModal(pr){
     const base=cleanFileBase(input.value);
     error.classList.remove("show");
     preview.innerHTML=!base
-      ?"Escribe un nombre para ver el archivo que se descargará."
+      ?tr("Escribe un nombre para ver el archivo que se descargará.")
       :(check.checked
-        ?"Se descargará: <b>"+esc(base)+".zip</b> con <b>"+esc(base)+".moon</b> + fichas por especialidad e índice."
-        :"Se descargará: <b>"+esc(base)+".moon</b> (solo el proyecto, sin fichas).");
+        ?tr("Se descargará:")+" <b>"+esc(base)+".zip</b> "+tr("con")+" <b>"+esc(base)+".moon</b> "+tr("+ fichas por especialidad e índice.")
+        :tr("Se descargará:")+" <b>"+esc(base)+".moon</b> "+tr("(solo el proyecto, sin fichas)."));
   }
   input.addEventListener("input",refresh);
   check.addEventListener("change",refresh);
@@ -3239,7 +4717,7 @@ function driveClientIdProblem(){
 function driveConnected(){return !!driveState.token&&driveState.expiresAt>Date.now()+5000}
 function fmtDateTime(ts){
   const n=num(ts); if(!n) return "sin fecha";
-  return new Date(n).toLocaleString("es-MX",{day:"numeric",month:"short",year:"numeric",
+  return new Date(n).toLocaleString(locale(),{day:"numeric",month:"short",year:"numeric",
     hour:"2-digit",minute:"2-digit"});
 }
 function driveCopySuffix(d){
@@ -3301,7 +4779,7 @@ function driveSyncStatus(local,entry){
   if(entry.parseError) return{key:"error",label:"Drive sin .moon válido",cls:"bad"};
   const localHash=driveState.localHashes[local.id]&&driveState.localHashes[local.id].hash;
   if(!localHash||!entry.hash) return{key:"unknown",label:"Comparando versiones…",cls:"warn"};
-  if(localHash===entry.hash) return{key:"equal",label:"Al día ✓",cls:"ok"};
+  if(localHash===entry.hash) return{key:"equal",label:"Sincronizado ✓",cls:"ok"};
   const ld=num(local.updatedAt), dd=num(entry.updatedAt);
   if(ld>dd+2000) return{key:"local-newer",label:"Local más reciente",cls:"warn"};
   if(dd>ld+2000) return{key:"drive-newer",label:"Drive más reciente",cls:"warn"};
@@ -3411,7 +4889,7 @@ function driveConfigHTML(){
   (driveState.error?'<div class="alert bad">'+esc(driveState.error)+'</div>':"")+
   '<div class="alert info">Estructura que se crea en el Drive de cada usuario: '+
   '<b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / carpeta por proyecto</b>, con el archivo .moon dentro y, '+
-  'si se elige al subir, subcarpetas de fichas por especialidad con sus PDFs.</div>'+
+  'si se elige al sincronizar, subcarpetas de fichas por especialidad con sus PDFs.</div>'+
   '<details class="help"><summary>Permiso mínimo y seguridad</summary><div class="body">'+
   '<p>Se pide únicamente el permiso <code>drive.file</code>: la plataforma solo puede ver y gestionar los archivos '+
   'y carpetas que ella misma crea (o que el usuario abre expresamente con ella). No puede leer el resto del Drive, '+
@@ -3465,7 +4943,7 @@ function driveCardHTML(card){
   if(local) actions+='<button class="btn sm" data-action="download-project" data-id="'+local.id+'" '+
     'title="Descargar el archivo de proyecto .moon, con opción de incluir las fichas técnicas en ZIP">⬇ Descargar proyecto</button>';
   if(local&&driveConnected()){
-    const label=entry?(sync&&sync.key==="local-newer"?"☁ Actualizar Drive":"☁ Subir a Drive"):"☁ Subir a Drive";
+    const label="☁ Sincronizar con Drive";
     actions+='<button class="btn sm" data-action="drive-upload" data-id="'+local.id+'"'+dis+
       ' title="Guardar la versión local en '+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / '+esc(driveFolderName(local.name))+'">'+label+'</button>';
   }
@@ -3982,7 +5460,7 @@ function driveConflictText(local,entry,idMismatch){
   if(entry.parseError) return "La carpeta de Drive existe, pero su .moon no se pudo leer. Sobrescribirla reemplazaría ese archivo; conservar ambos guarda primero una copia fechada de la carpeta actual.";
   const sync=driveSyncStatus(local,entry);
   if(idMismatch) return "La carpeta de Drive tiene el mismo nombre, pero el ID guardado en su .moon es distinto al del proyecto local. Revisa fechas y huellas antes de sobrescribir; conservar ambos guarda primero una copia fechada de la versión de Drive.";
-  if(sync&&sync.key==="equal") return "Ambas versiones tienen la misma huella de contenido: ya están al día. Actualizar de nuevo solo reescribe el mismo proyecto (útil si se quieren subir también las fichas).";
+  if(sync&&sync.key==="equal") return "Ambas versiones tienen la misma huella de contenido: ya están sincronizadas. Sincronizar de nuevo solo reescribe el mismo proyecto (útil si se quieren sincronizar también las fichas).";
   if(sync&&sync.key==="drive-newer") return "Atención: la versión de Drive es más reciente que la local y su contenido difiere. Sobrescribirla puede perder cambios hechos desde otro equipo; conservar ambos guarda primero una copia fechada de la versión de Drive.";
   if(sync&&sync.key==="local-newer") return "La versión local es más reciente y difiere de la de Drive. Sobrescribir actualiza Drive con la local; conservar ambos guarda primero una copia fechada de la versión actual de Drive.";
   return "Las versiones difieren y no se puede saber cuál es la buena solo por la fecha. Revisa ambas antes de sobrescribir; conservar ambos guarda primero una copia fechada de la versión de Drive.";
@@ -4119,7 +5597,7 @@ async function performDriveDownload(entry,local,opts){
 }
 function setDriveModalBusy(busy,message){
   const status=$("#drive-modal-status");
-  if(status) status.innerHTML=message?'<div class="alert info">'+esc(message)+'</div>':"";
+  if(status) status.innerHTML=message?'<div class="alert info">'+esc(tr(message))+'</div>':"";
   document.querySelectorAll("#modal-root button,#modal-root input").forEach(el=>{
     if(busy){el.dataset.driveWasDisabled=el.disabled?"1":"";el.disabled=true}
     else el.disabled=el.dataset.driveWasDisabled==="1";
@@ -4135,9 +5613,9 @@ async function openDriveUploadModal(localId){
   const sync=driveSyncStatus(local,entry);
   const nRefs=(local.datasheetRefs||[]).length;
   const nPdfs=(local.datasheetRefs||[]).filter(r=>{const l=libByRef(r);return l&&l.blob}).length;
-  const primaryLabel=!entry?"☁ Subir a Drive":
-    sync&&sync.key==="equal"?"☁ Actualizar Drive igualmente":"☁ Sobrescribir en Drive";
-  openModal('<h2>Subir proyecto a Google Drive</h2>'+
+  const primaryLabel=!entry?"☁ Sincronizar con Drive":
+    sync&&sync.key==="equal"?"☁ Sincronizar con Drive igualmente":"☁ Sobrescribir en Drive";
+  openModal('<h2>Sincronizar proyecto con Google Drive</h2>'+
   '<p class="sub">Destino: <b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / '+
   esc(entry?entry.folderName:driveFolderName(local.name))+'</b> en la cuenta conectada. '+
   esc(driveConflictText(local,entry,card&&card.idMismatch))+'</p>'+
@@ -4166,7 +5644,7 @@ async function openDriveUploadModal(localId){
       console.error(err);
       setDriveModalBusy(false,"");
       const status=$("#drive-modal-status");
-      if(status) status.innerHTML='<div class="alert bad">'+esc(err.message||"No se pudo subir el proyecto a Drive.")+'</div>';
+      if(status) status.innerHTML='<div class="alert bad">'+esc(tr(err.message||"No se pudo subir el proyecto a Drive."))+'</div>';
       if(!driveConnected()){closeModal();render()}
     }
   };
@@ -4190,7 +5668,7 @@ async function openDriveDownloadModal(folderId){
     :card.idMismatch
     ?"El proyecto local tiene el mismo nombre, pero un ID distinto al guardado en el .moon de Drive. Sobrescribir reemplaza el contenido local con el de Drive; conservar ambos duplica primero el local actual con sufijo de fecha."
     :sync&&sync.key==="equal"
-    ?"Ambas versiones tienen la misma huella de contenido: ya están al día. Bajar de nuevo solo reescribe el mismo proyecto (útil para recuperar las fichas de Drive)."
+    ?"Ambas versiones tienen la misma huella de contenido: ya están sincronizadas. Bajar de nuevo solo reescribe el mismo proyecto (útil para recuperar las fichas de Drive)."
     :sync&&sync.key==="local-newer"
     ?"Atención: la versión local es más reciente que la de Drive y su contenido difiere. Sobrescribirla puede perder cambios locales; conservar ambos duplica primero el local actual con sufijo de fecha."
     :sync&&sync.key==="drive-newer"
@@ -4224,7 +5702,7 @@ async function openDriveDownloadModal(folderId){
       console.error(err);
       setDriveModalBusy(false,"");
       const status=$("#drive-modal-status");
-      if(status) status.innerHTML='<div class="alert bad">'+esc(err.message||"No se pudo bajar el proyecto de Drive.")+'</div>';
+      if(status) status.innerHTML='<div class="alert bad">'+esc(tr(err.message||"No se pudo bajar el proyecto de Drive."))+'</div>';
       if(!driveConnected()){closeModal();render()}
     }
   };
@@ -4270,6 +5748,7 @@ document.addEventListener("click",async e=>{
           (eq.baterias.lazos||[]).forEach(l=>{uiOpen[keyFor(eq.id+":bat-lazo:"+l.id)]=open})});
       }
       renderPreservingFocus(); break}
+    case "toggle-lang": setLang(LANG==="en"?"es":"en"); break;
     case "go-dashboard": state.view="dashboard"; state.currentId=null; render(); break;
     case "go-config": state.view="config"; render(); break;
     case "modal-close": closeModal(); render(); break;
@@ -4675,7 +6154,7 @@ document.addEventListener("click",async e=>{
       autosave(); render(); break;
     case "tub-use-min":
       spec.canalizaciones.tubVarios.diametro=btn.dataset.size; autosave(); render();
-      toast("Diámetro ajustado al mínimo necesario: "+btn.dataset.size+" in ✓"); break;
+      toast("Diámetro ajustado al mínimo necesario: "+btn.dataset.size+"″"+(btn.dataset.metric?" ("+btn.dataset.metric+" mm)":"")+" ✓"); break;
     /* ---- fichas ---- */
     case "ficha-add": fichaForm(null); break;
     case "ficha-edit": fichaForm(num(btn.dataset.idx)); break;
@@ -4699,8 +6178,8 @@ document.addEventListener("click",async e=>{
         (enApartado?' y quedan clasificadas en <b>'+esc(nombreDestino(state.specIdx))+'</b>, el apartado desde el que se agregan.':
                     ' y quedan clasificadas en la especialidad de cada ficha.')+'</p>'+
         state.library.slice().sort((a,b)=>
-          String(a.specialty||"").localeCompare(String(b.specialty||""),"es")||
-          String(a.title).localeCompare(String(b.title),"es")).map(l=>{
+          String(a.specialty||"").localeCompare(String(b.specialty||""),locale())||
+          String(a.title).localeCompare(String(b.title),locale())).map(l=>{
           const destino=destinoDe(l);
           const destinoId=destino>=0?p.specialties[destino].id:"";
           const already=(p.datasheetRefs||[]).some(r=>
@@ -4908,20 +6387,20 @@ async function compileFichas(p,onlySpecIdx){
       for(const item of grupo.items){
         const ref=item.ref, lib=libByRef(ref);
         let bytes=null, note="";
-        if(lib&&lib.blob){bytes=await lib.blob.arrayBuffer(); note="PDF incluido en este compilado"}
+        if(lib&&lib.blob){bytes=await lib.blob.arrayBuffer(); note=tr("PDF incluido en este compilado")}
         else if(safeUrl(ref.url)){
           try{
             const resp=await fetch(safeUrl(ref.url));
-            if(resp.ok&&(resp.headers.get("content-type")||"").includes("pdf")){bytes=await resp.arrayBuffer();note="Descargada de su URL e incluida"}
-            else note="Solo link (no se pudo descargar): "+ref.url;
-          }catch(e){note="Solo link: "+ref.url}
-        }else note="Sin PDF ni link";
+            if(resp.ok&&(resp.headers.get("content-type")||"").includes("pdf")){bytes=await resp.arrayBuffer();note=tr("Descargada de su URL e incluida")}
+            else note=tr("Solo link (no se pudo descargar):")+" "+ref.url;
+          }catch(e){note=tr("Solo link:")+" "+ref.url}
+        }else note=tr("Sin PDF ni link");
         let src=null,pageCount=0;
         if(bytes){
           try{
             src=await PDFDocument.load(bytes,{ignoreEncryption:true});
             pageCount=src.getPageCount();
-          }catch(e){note="PDF no legible; se omite del compilado"+(ref.url?". Link: "+ref.url:"")}
+          }catch(e){note=tr("PDF no legible; se omite del compilado")+(ref.url?". Link: "+ref.url:"")}
         }
         grupo.entries.push({ref,note,src,pageCount,startPage:null});
       }
@@ -4938,17 +6417,17 @@ async function compileFichas(p,onlySpecIdx){
       const lines=[];
       grupos.forEach(grupo=>{
         if(!soloUna||conMeta){
-          wrap(grupo.folder.slice(0,2)+" · "+grupo.name+" ("+grupo.entries.length+" ficha(s)) - pag. "+MARCA,
+          wrap(grupo.folder.slice(0,2)+" · "+tr(grupo.name)+" ("+grupo.entries.length+" "+tr("ficha(s)")+") - "+tr("pag.")+" "+MARCA,
                bold,13,W-2*M).forEach(t=>lines.push({text:t,size:13,bold:true,color:copper,
                  pag:()=>grupo.separatorPage}));
           lines[lines.length-1].spaceAfter=4;
         }
         grupo.entries.forEach((en,n)=>{
-          const sufijo=en.src?" - pag. "+MARCA:"";
+          const sufijo=en.src?" - "+tr("pag.")+" "+MARCA:"";
           wrap(tituloFicha(en,n+1)+sufijo,bold,11.5,W-2*M-14).forEach(t=>
             lines.push({text:t,size:11.5,bold:true,color:dark,indent:14,pag:()=>en.startPage}));
           const meta=conMeta
-            ?[en.ref.linkedTo&&("Vinculada a: "+en.ref.linkedTo),en.note].filter(Boolean).join("  ·  ")
+            ?[en.ref.linkedTo&&(tr("Vinculada a:")+" "+en.ref.linkedTo),en.note].filter(Boolean).join("  ·  ")
             :(en.src?"":en.note);
           if(meta) wrap(meta,font,10,W-2*M-28).forEach(t=>
             lines.push({text:t,size:10,color:gray,indent:28}));
@@ -4972,10 +6451,10 @@ async function compileFichas(p,onlySpecIdx){
       /* Subíndice del separador: solo las fichas de esta especialidad. */
       const lines=[];
       grupo.entries.forEach((en,n)=>{
-        const sufijo=en.src?" - pag. "+MARCA:"";
+        const sufijo=en.src?" - "+tr("pag.")+" "+MARCA:"";
         wrap(tituloFicha(en,n+1)+sufijo,bold,11.5,W-2*M).forEach(t=>
           lines.push({text:t,size:11.5,bold:true,color:dark,pag:()=>en.startPage}));
-        const meta=[en.ref.linkedTo&&("Vinculada a: "+en.ref.linkedTo),en.note].filter(Boolean).join("  ·  ");
+        const meta=[en.ref.linkedTo&&(tr("Vinculada a:")+" "+en.ref.linkedTo),en.note].filter(Boolean).join("  ·  ");
         if(meta) wrap(meta,font,10,W-2*M-14).forEach(t=>
           lines.push({text:t,size:10,color:gray,indent:14}));
         lines[lines.length-1].spaceAfter=6;
@@ -4997,7 +6476,7 @@ async function compileFichas(p,onlySpecIdx){
         let text=line.text;
         if(line.pag&&text.includes(MARCA)){
           const real=line.pag();
-          text=real?text.replace(MARCA,String(real)):text.replace(" - pag. "+MARCA,"");
+          text=real?text.replace(MARCA,String(real)):text.replace(" - "+tr("pag.")+" "+MARCA,"");
         }
         page.drawText(clean(text),{x:M+(line.indent||0),y,size:line.size,
           font:line.bold?bold:font,color:line.color||dark});
@@ -5006,30 +6485,30 @@ async function compileFichas(p,onlySpecIdx){
     /* Portada */
     let page=out.addPage([W,H]), y=H-150;
     page.drawText("MOONLIGHT",{x:M,y,size:13,font:bold,color:copper}); y-=16;
-    page.drawText("Plataforma de Diseno",{x:M,y,size:11,font,color:gray}); y-=64;
-    wrap(soloUna?"Fichas tecnicas - "+grupos[0].name:"Compilado de fichas tecnicas por especialidad",
+    page.drawText(clean(tr("Plataforma de Diseño")),{x:M,y,size:11,font,color:gray}); y-=64;
+    wrap(soloUna?tr("Fichas técnicas")+" - "+tr(grupos[0].name):tr("Compilado de fichas técnicas por especialidad"),
       bold,28,W-2*M).forEach(l=>{page.drawText(l,{x:M,y,size:28,font:bold,color:dark});y-=36});
     y-=12;
     wrap(p.name,bold,20,W-2*M).forEach(l=>{page.drawText(l,{x:M,y,size:20,font:bold,color:copper});y-=27});
     y-=8;
-    [p.client&&("Cliente: "+p.client),p.location&&("Ubicacion: "+p.location),p.description,
-     "Fecha: "+new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}),
-     "Fichas incluidas: "+totalFichas+(soloUna?"":" en "+grupos.length+" especialidad(es)")]
+    [p.client&&(tr("Cliente:")+" "+p.client),p.location&&(tr("Ubicación:")+" "+p.location),p.description,
+     tr("Fecha:")+" "+new Date().toLocaleDateString(locale(),{day:"numeric",month:"long",year:"numeric"}),
+     tr("Fichas incluidas:")+" "+totalFichas+(soloUna?"":" "+tr("en")+" "+grupos.length+" "+tr("especialidad(es)"))]
       .filter(Boolean).forEach(t=>wrap(t,font,12.5,W-2*M).forEach(l=>{page.drawText(l,{x:M,y,size:12.5,font,color:dark});y-=19}));
     if(!soloUna){
       y-=14;
-      page.drawText("Especialidades",{x:M,y,size:13,font:bold,color:dark}); y-=22;
+      page.drawText(clean(tr("Especialidades")),{x:M,y,size:13,font:bold,color:dark}); y-=22;
       grupos.forEach(grupo=>{
-        wrap(grupo.folder.slice(0,2)+" · "+grupo.name+" - "+grupo.entries.length+" ficha(s) - pag. "+grupo.separatorPage,
+        wrap(grupo.folder.slice(0,2)+" · "+tr(grupo.name)+" - "+grupo.entries.length+" "+tr("ficha(s)")+" - "+tr("pag.")+" "+grupo.separatorPage,
           font,12,W-2*M).forEach(l=>{page.drawText(l,{x:M,y,size:12,font,color:gray});y-=18});
       });
     }
     /* Índice general */
     indiceGeneral.forEach((items,i)=>{
       const ip=out.addPage([W,H]);
-      ip.drawText(i===0?"Indice general de fichas tecnicas":"Indice general (continuacion)",
+      ip.drawText(clean(i===0?tr("Índice general de fichas técnicas"):tr("Índice general (continuación)")),
         {x:M,y:H-90,size:19,font:bold,color:dark});
-      if(i===0) ip.drawText(clean(p.name+(soloUna?" · "+grupos[0].name:" · por especialidad")),
+      if(i===0) ip.drawText(clean(p.name+(soloUna?" · "+tr(grupos[0].name):" · "+tr("por especialidad"))),
         {x:M,y:H-112,size:12,font,color:gray});
       dibujarLineas(ip,items);
     });
@@ -5039,14 +6518,14 @@ async function compileFichas(p,onlySpecIdx){
         const sp=out.addPage([W,H]);
         if(i===0){
           let sy=H-120;
-          sp.drawText("ESPECIALIDAD "+grupo.folder.slice(0,2),{x:M,y:sy,size:12,font:bold,color:copper}); sy-=44;
-          wrap(grupo.name,bold,26,W-2*M).forEach(l=>{sp.drawText(l,{x:M,y:sy,size:26,font:bold,color:dark});sy-=34});
+          sp.drawText(clean(tr("ESPECIALIDAD"))+" "+grupo.folder.slice(0,2),{x:M,y:sy,size:12,font:bold,color:copper}); sy-=44;
+          wrap(tr(grupo.name),bold,26,W-2*M).forEach(l=>{sp.drawText(l,{x:M,y:sy,size:26,font:bold,color:dark});sy-=34});
           sy-=6;
-          sp.drawText(grupo.entries.length+" ficha(s) · carpeta fichas/"+grupo.folder+"/",
+          sp.drawText(clean(grupo.entries.length+" "+tr("ficha(s)")+" · "+tr("carpeta")+" fichas/"+grupo.folder+"/"),
             {x:M,y:sy,size:12,font,color:gray}); sy-=34;
-          sp.drawText("Indice de esta especialidad",{x:M,y:sy,size:14,font:bold,color:copper});
+          sp.drawText(clean(tr("Índice de esta especialidad")),{x:M,y:sy,size:14,font:bold,color:copper});
         }else{
-          sp.drawText(clean(grupo.name+" - indice (continuacion)"),
+          sp.drawText(clean(tr(grupo.name)+" - "+tr("índice (continuación)")),
             {x:M,y:H-90,size:15,font:bold,color:dark});
         }
         dibujarLineas(sp,items);
@@ -5057,7 +6536,7 @@ async function compileFichas(p,onlySpecIdx){
         pages.forEach(pg=>out.addPage(pg));
       }
     }
-    out.setTitle(clean("Fichas tecnicas - "+p.name+(soloUna?" - "+grupos[0].name:" por especialidad")));
+    out.setTitle(clean(tr("Fichas técnicas")+" - "+p.name+(soloUna?" - "+tr(grupos[0].name):" "+tr("por especialidad"))));
     const pdfBytes=await out.save();
     downloadBlob(new Blob([pdfBytes],{type:"application/pdf"}),
       safeName(p.name)+"-fichas-"+(soloUna?(grupos[0].specIdx<0?"sin-clasificar":grupos[0].folder):"tecnicas")+".pdf");
@@ -5071,29 +6550,29 @@ async function compileFichas(p,onlySpecIdx){
 function fichasIndexHTML(p,grupos){
   const secciones=grupos.map(grupo=>{
     const items=grupo.entries.map((en,n)=>{
-      const meta=[en.ref.brand,en.ref.model,en.ref.linkedTo&&("Vinculada a: "+en.ref.linkedTo)]
+      const meta=[en.ref.brand,en.ref.model,en.ref.linkedTo&&(tr("Vinculada a:")+" "+en.ref.linkedTo)]
         .filter(Boolean).join(" · ");
       const enlace=en.file
-        ?'<a href="'+esc(en.file.replace(/^fichas\//,""))+'">'+esc(en.ref.title)+'</a> <span class="ok">PDF en esta carpeta</span>'
+        ?'<a href="'+esc(en.file.replace(/^fichas\//,""))+'">'+esc(en.ref.title)+'</a> <span class="ok">'+esc(tr("PDF en esta carpeta"))+'</span>'
         :(safeUrl(en.ref.url)
-          ?'<a href="'+esc(safeUrl(en.ref.url))+'" target="_blank" rel="noopener">'+esc(en.ref.title)+'</a> <span class="warn">Solo link</span>'
-          :esc(en.ref.title)+' <span class="warn">Sin PDF ni link</span>');
+          ?'<a href="'+esc(safeUrl(en.ref.url))+'" target="_blank" rel="noopener">'+esc(en.ref.title)+'</a> <span class="warn">'+esc(tr("Solo link"))+'</span>'
+          :esc(en.ref.title)+' <span class="warn">'+esc(tr("Sin PDF ni link"))+'</span>');
       return '<li>'+enlace+(meta?'<div class="m">'+esc(meta)+'</div>':"")+'</li>';
     }).join("");
-    return '<section><h2>'+esc(grupo.folder.slice(0,2))+' · '+esc(grupo.name)+
-      ' <span class="m">('+grupo.entries.length+' ficha(s) · fichas/'+esc(grupo.folder)+'/)</span></h2>'+
-      (grupo.entries.length?'<ol>'+items+'</ol>':'<p class="m">Sin fichas en esta especialidad.</p>')+'</section>';
+    return '<section><h2>'+esc(grupo.folder.slice(0,2))+' · '+esc(tr(grupo.name))+
+      ' <span class="m">('+grupo.entries.length+' '+esc(tr("ficha(s)"))+' · fichas/'+esc(grupo.folder)+'/)</span></h2>'+
+      (grupo.entries.length?'<ol>'+items+'</ol>':'<p class="m">'+esc(tr("Sin fichas en esta especialidad."))+'</p>')+'</section>';
   }).join("");
-  return '<!doctype html>\n<html lang="es"><head><meta charset="utf-8">'+
+  return '<!doctype html>\n<html lang="'+LANG+'"><head><meta charset="utf-8">'+
   '<meta name="viewport" content="width=device-width, initial-scale=1">'+
-  '<title>Fichas técnicas por especialidad · '+esc(p.name)+'</title>'+
+  '<title>'+esc(tr("Fichas técnicas por especialidad"))+' · '+esc(p.name)+'</title>'+
   '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:860px;margin:32px auto;'+
   'padding:0 18px;line-height:1.55;color:#1c2333}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 8px;'+
   'border-bottom:2px solid #c98a4b;padding-bottom:4px}a{color:#9a5a1e}.m{color:#667085;font-size:13px}'+
   '.ok{color:#1d7a3a;font-size:12.5px}.warn{color:#9a6a00;font-size:12.5px}li{margin:6px 0}</style></head><body>'+
-  '<h1>Fichas técnicas por especialidad</h1><p class="m">'+esc(p.name)+
+  '<h1>'+esc(tr("Fichas técnicas por especialidad"))+'</h1><p class="m">'+esc(p.name)+
   (p.client?' · '+esc(p.client):"")+' · '+
-  new Date().toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"})+'</p>'+
+  new Date().toLocaleDateString(locale(),{day:"numeric",month:"long",year:"numeric"})+'</p>'+
   secciones+'</body></html>';
 }
 /* ZIP de fichas clasificado: fichas/<NN-especialidad>/<NN-titulo>.pdf,
@@ -5265,6 +6744,12 @@ $("#file-import").addEventListener("change",async e=>{
   catch(err){console.error(err);toast(err.message||"No se pudo importar el archivo.",true)}
 });
 
+/* Barra y pie originales en español, para restaurarlos al volver a ES. */
+window.__staticES={topbar:document.querySelector(".topbar").outerHTML,
+  footer:document.querySelector("footer.foot").outerHTML};
+updateLangUI();
+if(LANG==="en"){applyI18n(document.querySelector(".topbar"));
+  applyI18n(document.querySelector("footer.foot"));updateLangUI();}
 /* ---------------- inicio ---------------- */
 (async function init(){
   try{

@@ -26,6 +26,18 @@
     border-radius:14px;padding:34px 38px 30px;
     box-shadow:0 16px 40px rgba(14,9,14,.50);
   }
+  .topbar{max-width:780px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;
+    padding:8px 12px;background:rgba(58,38,54,.82);border:1px solid rgba(238,214,228,.18);
+    border-radius:12px;box-shadow:0 10px 28px rgba(14,9,14,.40)}
+  .topbar .spacer{flex:1}
+  .topbar .brand-mini{font-size:13.5px;font-weight:600;color:#f8f3f6;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .topbar a,.topbar button{display:inline-flex;align-items:center;min-height:30px;padding:4px 12px;
+    border-radius:8px;border:1px solid rgba(238,214,228,.30);background:rgba(32,24,34,.55);
+    color:#f2d0e0;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;
+    font-family:inherit;white-space:nowrap}
+  .topbar a:hover,.topbar button:hover{background:rgba(223,168,196,.20);color:#fff}
+  .lang-btn{min-width:42px;justify-content:center;letter-spacing:.04em}
   .brand{font-size:13px;letter-spacing:.04em;color:#dbc6d4;margin:0 0 6px}
   h1{font-size:27px;line-height:1.25;margin:0 0 8px;font-weight:650}
   .updated{color:#b7a0b1;font-size:13.5px;margin:0 0 18px}
@@ -70,6 +82,7 @@
   }
   @media print{
     body{background:#fff;color:#000;padding:0}
+    .topbar{display:none}
     main{background:#fff;border:none;box-shadow:none;color:#000}
     p,ul,li{color:#000}h2.part,h3{color:#000}.brand,.updated,footer{color:#444}
     a{color:#000}
@@ -78,7 +91,14 @@
 </style>
 </head>
 <body>
+<header class="topbar">
+  <span class="brand-mini">Moonlight DesignTools</span>
+  <span class="spacer"></span>
+  <a href="../index.html" id="link-platform">Plataforma</a>
+  <button type="button" class="lang-btn" id="btn-lang" title="Switch to English" aria-label="Switch to English">EN</button>
+</header>
 <main>
+<div data-lang-block="es">
   <p class="brand">Moonlight DesignTools · Plataforma de Diseño</p>
   <h1>Privacidad y condiciones de uso</h1>
   <p class="updated">Última actualización: 15 de diciembre de 2026</p>
@@ -260,7 +280,231 @@
   <p>Para preguntas sobre esta política, estas condiciones o la plataforma, el
   contacto es a través de la <a href="../index.html">página principal de la
   Plataforma de Diseño</a>.</p>
+</div>
+<div data-lang-block="en" hidden>
+  <p class="brand">Moonlight DesignTools · Design Platform</p>
+  <h1>Privacy and terms of use</h1>
+  <p class="updated">Last updated: December 15, 2026</p>
+
+  <nav class="toc" aria-label="Contents of this page">
+    <a href="#privacy">Privacy policy</a>
+    <a href="#terms">Terms of use</a>
+  </nav>
+
+  <h2 class="part" id="privacy">Privacy policy</h2>
+
+  <div class="summary">
+    <p>In short: this platform runs in each user's browser.
+    Projects are stored locally on their own device and, only if the
+    user chooses, in their own Google Drive account. The platform
+    owner does not receive, see or store any user's data.</p>
+  </div>
+
+  <h3>What this application is</h3>
+  <p>The Moonlight DesignTools Design Platform is a static web tool
+  for designing special systems (smoke detection and alarms,
+  voice evacuation, CCTV, access control, raceways and datasheets,
+  among others). It has no server of its own and no central database: all
+  work happens in the user's browser.</p>
+
+  <h3>Data stored locally</h3>
+  <p>The projects, catalog, settings and datasheet PDF files that the user
+  creates or imports are stored only in their browser's local
+  storage (IndexedDB), on their own device.
+  That data is not sent to any server of the platform owner
+  or to third parties. If the user deletes the site data in their browser, that
+  local information is removed; that is why the platform lets you download each
+  project as a <code>.moon</code> file to back it up wherever the user
+  prefers.</p>
+
+  <h3>Google Drive (optional)</h3>
+  <p>The user may, if they wish, connect their Google account to store
+  and read their projects in their own Google Drive. This feature is entirely
+  optional: without signing in, the platform works the same, 100% local.</p>
+  <ul>
+    <li>Only Google's minimum <code>drive.file</code> permission is requested.
+    With that permission, the platform can only see and manage the
+    files and folders it creates itself, or that the user expressly opens
+    with it. It cannot read the rest of the user's Drive, nor
+    their email, nor other account data.</li>
+    <li>Projects are stored in the user's own account, inside the
+    <code>Moonlight-DesingTools/INST-ESP</code> folder, with one folder per
+    project. Those files use the space in their account and are under their
+    exclusive control.</li>
+    <li>Uploading or downloading projects between the browser and Drive is always a
+    manual action by the user, with confirmation. There is no automatic
+    background synchronization.</li>
+    <li>The Google password never passes through this platform: sign-in
+    happens in Google's official window. The temporary permission lives
+    only in the browser tab's memory, expires on its own and is not
+    stored permanently.</li>
+  </ul>
+
+  <h3>What we do not collect</h3>
+  <ul>
+    <li>No personal data of any kind is collected.</li>
+    <li>There is no individual tracking, tracking cookies or advertising.
+    Only anonymous, aggregated visit statistics are recorded, as
+    described in the next section.</li>
+    <li>Data is not sold, rented or shared with third parties.</li>
+    <li>The platform owner has no access to the projects,
+    datasheets or files that each user stores in their browser or in their
+    Google Drive account.</li>
+  </ul>
+  <p>As with any website, the provider hosting the page (for
+  example, the static page publishing service) may record
+  basic technical access data, such as the IP address, under its
+  own policies. The platform itself does not process or use that
+  information. Likewise, use of Google Drive is governed by Google's privacy
+  policy.</p>
+
+  <h3>Anonymous visit statistics</h3>
+  <p>The platform uses Cloudflare Web Analytics to know, in aggregate,
+  how much the page is visited. It is a counter of page usage, not of
+  people: it records anonymous, aggregated statistics (for example, number
+  of visits and page views, country in general, browser and referring
+  link), with no cookies, no personal data and no individual
+  tracking. It does not identify any visitor, does not recognize them if they return
+  another day or follow them across other pages, and has no access to projects
+  or any data stored in the browser or in Google Drive. If the
+  counter cannot load, the platform works the same.</p>
+
+  <h3>User control over their data</h3>
+  <ul>
+    <li><strong>Disconnect Drive:</strong> from the platform itself, in
+    Settings, the user can sign out of Google Drive; doing so
+    revokes the permission.</li>
+    <li><strong>Revoke access from Google:</strong> at any time,
+    from their Google account security settings (third-party access
+    section), the user can withdraw the permission
+    granted to this application.</li>
+    <li><strong>Delete local data:</strong> from Settings, the
+    platform lets you delete datasheet PDFs or remove all local data;
+    it can also be deleted from the browser settings.</li>
+    <li><strong>Delete Drive data:</strong> files stored in
+    <code>Moonlight-DesingTools/INST-ESP</code> can be deleted directly
+    from Google Drive whenever the user wishes.</li>
+  </ul>
+
+  <h3>Changes to this policy</h3>
+  <p>If this policy changes, the updated version will be published on this
+  same page, indicating the last updated date. Since the
+  platform collects no contact data, reviewing this page from time to time
+  is recommended.</p>
+
+  <h2 class="part" id="terms">Terms of use</h2>
+
+  <div class="summary">
+    <p>In short: it is a free calculation tool that runs in the
+    user's browser, with no server and no accounts of its own. It is used under the
+    responsibility of whoever uses it, and its results are design support
+    that must be verified by a responsible professional before building or
+    installing.</p>
+  </div>
+
+  <h3>Nature of the tool</h3>
+  <p>The Moonlight DesignTools Design Platform is a free web tool
+  supporting the design of special systems. It is not a service
+  with a server: there are no user accounts of its own, no central storage,
+  and no contractual service relationship between the platform owner
+  and whoever uses it. All calculation and data storage
+  happen in the user's browser or, if they choose, in their own
+  Google Drive account, as described in the
+  <a href="#privacy">privacy policy</a> on this same page.</p>
+  <p>By using the platform, the user accepts these terms. If they do not agree
+  with them, they must stop using it.</p>
+
+  <h3>Use under the user's responsibility</h3>
+  <p>Use of the platform is under the user's exclusive responsibility.
+  The data they enter, the parameters they choose and the design decisions
+  they make based on the results are theirs. The user is responsible for
+  using the tool in accordance with applicable law and, if they connect their
+  Google Drive account, also in accordance with Google's terms of service.</p>
+
+  <h3>Results: design support, not a guarantee</h3>
+  <p>The calculations and reports generated by the platform (for example, voltage
+  drop, voice evacuation, batteries and raceways) are an aid to design.
+  They do not replace the judgment of a responsible professional nor guarantee the
+  accuracy or suitability of the result for a specific project: they depend
+  on the data entered and on each calculation's assumptions.</p>
+  <p>Before building, installing or delivering a project, results
+  must be verified by a responsible professional, checking them against the
+  applicable standards, manufacturers' manuals and datasheets and the
+  actual site conditions. In case of any difference, the standards
+  and the manufacturers' official documentation prevail. The platform
+  owner is not responsible for damages arising from using
+  the results without that verification.</p>
+
+  <h3>Data and backups</h3>
+  <p>The projects, datasheets and files the user creates are theirs and remain under
+  their control, whether in their browser's local storage or in their
+  own Google Drive account. The platform owner does not
+  receive them and cannot recover them.</p>
+  <p>Backing up that information is the user's responsibility: periodically
+  downloading each project as a <code>.moon</code> file (or in a
+  ZIP with its datasheets) and keeping it in a safe place is recommended, because deleting
+  browser data, switching devices or removing Drive files
+  can cause the information to be lost with no possibility of recovery
+  by the platform.</p>
+
+  <h3>Availability and changes</h3>
+  <p>The platform is offered as is, with no guarantee of availability,
+  continuity or freedom from errors. It may change, be updated or stop being
+  published at any time, without prior notice. Since data lives in the
+  browser or in each user's account, stopping publication does not delete
+  already downloaded <code>.moon</code> files or those stored in their
+  Drive.</p>
+  <p>These terms may be updated; the current version will be the one
+  published on this page, with its last updated date. Continuing to
+  use the platform after a change implies accepting the updated
+  version.</p>
+
+  <h3>Contact</h3>
+  <p>For questions about this policy, these terms or the platform, contact
+  is through the <a href="../index.html">Design Platform main
+  page</a>.</p>
+</div>
 </main>
-<footer>Moonlight DesignTools · Plataforma de Diseño — Privacidad y condiciones de uso</footer>
+<footer id="page-footer">Moonlight DesignTools · Plataforma de Diseño — Privacidad y condiciones de uso</footer>
+<script>
+"use strict";
+(function(){
+  var TITLES={es:"Privacidad y condiciones de uso — Plataforma de Diseño Moonlight DesignTools",
+              en:"Privacy and terms of use — Moonlight DesignTools Design Platform"};
+  var DESCS={es:"Política de privacidad y condiciones de uso de la Plataforma de Diseño Moonlight DesignTools: datos locales en el navegador y Google Drive opcional con permiso mínimo.",
+             en:"Privacy policy and terms of use of the Moonlight DesignTools Design Platform: local data in the browser and optional Google Drive with minimum permission."};
+  var FOOT={es:"Moonlight DesignTools · Plataforma de Diseño — Privacidad y condiciones de uso",
+            en:"Moonlight DesignTools · Design Platform — Privacy and terms of use"};
+  var LINK={es:"Plataforma",en:"Platform"};
+  function current(){
+    try{var v=localStorage.getItem("moonlight-lang");return v==="en"?"en":"es"}catch(e){return "es"}
+  }
+  function apply(lang){
+    document.documentElement.lang=lang;
+    document.title=TITLES[lang];
+    var meta=document.querySelector('meta[name="description"]');
+    if(meta) meta.setAttribute("content",DESCS[lang]);
+    document.querySelectorAll("[data-lang-block]").forEach(function(el){
+      el.hidden=el.getAttribute("data-lang-block")!==lang;
+    });
+    var foot=document.getElementById("page-footer");
+    if(foot) foot.textContent=FOOT[lang];
+    var link=document.getElementById("link-platform");
+    if(link) link.textContent=LINK[lang];
+    var btn=document.getElementById("btn-lang");
+    if(btn){
+      btn.textContent=lang==="en"?"ES":"EN";
+      var label=lang==="en"?"Cambiar a español":"Switch to English";
+      btn.title=label; btn.setAttribute("aria-label",label);
+    }
+  }
+  apply(current());
+  document.getElementById("btn-lang").addEventListener("click",function(){
+    var next=current()==="en"?"es":"en";
+    try{localStorage.setItem("moonlight-lang",next)}catch(e){}
+    apply(next);
+  });
+})();
+</script>
 </body>
 </html>
