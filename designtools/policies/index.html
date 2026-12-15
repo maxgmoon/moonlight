@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Política de privacidad y condiciones de uso de la Plataforma de Diseño Moonlight DesignTools: datos locales en el navegador y Google Drive opcional con permiso mínimo." />
+<link rel="icon" href="data:," />
+<title>Privacidad y condiciones de uso — Plataforma de Diseño Moonlight DesignTools</title>
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;color:#f8f3f6;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.65;font-size:16px;
+    background:
+      radial-gradient(720px 460px at 84px -60px, rgba(242,208,224,.18), rgba(125,159,156,.05) 48%, transparent 70%),
+      linear-gradient(180deg,#4a3244 0%,#3d2c3a 30%,#322634 62%,#262a2d 100%);
+    background-attachment:fixed;
+    padding:28px 16px calc(48px + max(env(safe-area-inset-bottom,0px),0px));
+  }
+  main{
+    max-width:780px;margin:0 auto;
+    background:rgba(58,38,54,.82);border:1px solid rgba(238,214,228,.18);
+    border-radius:14px;padding:34px 38px 30px;
+    box-shadow:0 16px 40px rgba(14,9,14,.50);
+  }
+  .brand{font-size:13px;letter-spacing:.04em;color:#dbc6d4;margin:0 0 6px}
+  h1{font-size:27px;line-height:1.25;margin:0 0 8px;font-weight:650}
+  .updated{color:#b7a0b1;font-size:13.5px;margin:0 0 18px}
+  nav.toc{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 8px}
+  nav.toc a{
+    display:inline-block;padding:7px 16px;border-radius:999px;text-decoration:none;
+    border:1px solid rgba(238,214,228,.30);background:rgba(32,24,34,.55);
+    color:#f2d0e0;font-size:14.5px;font-weight:600;
+  }
+  nav.toc a:hover{background:rgba(223,168,196,.20);color:#fff}
+  h2.part{
+    font-size:22px;line-height:1.3;margin:36px 0 14px;padding-top:26px;
+    border-top:1px solid rgba(238,214,228,.22);font-weight:650;color:#f8f3f6;
+    scroll-margin-top:18px;
+  }
+  h2.part:first-of-type{margin-top:22px;padding-top:0;border-top:none}
+  h3{font-size:18px;margin:28px 0 8px;font-weight:600;color:#f2d0e0}
+  p{margin:0 0 12px;color:#f3e9ef}
+  ul{margin:0 0 12px;padding-left:22px;color:#f3e9ef}
+  li{margin:0 0 6px}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;
+    background:rgba(32,24,34,.80);border:1px solid rgba(238,214,228,.18);
+    border-radius:6px;padding:1px 6px;white-space:nowrap;
+  }
+  a{color:#dfa8c4}
+  a:hover{color:#f2d0e0}
+  .summary{
+    background:rgba(223,168,196,.12);border:1px solid rgba(238,214,228,.22);
+    border-radius:10px;padding:14px 18px;margin:0 0 6px;
+  }
+  .summary p{margin:0}
+  footer{
+    max-width:780px;margin:18px auto 0;color:#b7a0b1;font-size:13px;text-align:center;
+  }
+  @media (max-width:560px){
+    body{padding:16px 10px calc(36px + max(env(safe-area-inset-bottom,0px),0px))}
+    main{padding:24px 20px 22px}
+    h1{font-size:23px}
+    h2.part{font-size:20px}
+    code{white-space:normal;word-break:break-word}
+  }
+  @media print{
+    body{background:#fff;color:#000;padding:0}
+    main{background:#fff;border:none;box-shadow:none;color:#000}
+    p,ul,li{color:#000}h2.part,h3{color:#000}.brand,.updated,footer{color:#444}
+    a{color:#000}
+    nav.toc{display:none}
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">Moonlight DesignTools · Plataforma de Diseño</p>
+  <h1>Privacidad y condiciones de uso</h1>
+  <p class="updated">Última actualización: 15 de diciembre de 2026</p>
+
+  <nav class="toc" aria-label="Contenido de esta página">
+    <a href="#privacidad">Política de privacidad</a>
+    <a href="#condiciones">Condiciones de uso</a>
+  </nav>
+
+  <h2 class="part" id="privacidad">Política de privacidad</h2>
+
+  <div class="summary">
+    <p>En resumen: esta plataforma funciona en el navegador de cada usuario.
+    Los proyectos se guardan localmente en su propio dispositivo y, solo si el
+    usuario lo decide, en su propia cuenta de Google Drive. El propietario de
+    la plataforma no recibe, no ve y no almacena los datos de ningún usuario.</p>
+  </div>
+
+  <h3>Qué es esta aplicación</h3>
+  <p>La Plataforma de Diseño Moonlight DesignTools es una herramienta web
+  estática para el diseño de instalaciones especiales (detección de humo y
+  alarmas, voceo, CCTV, control de acceso, canalizaciones y fichas técnicas,
+  entre otras). No tiene servidor propio ni base de datos central: todo el
+  trabajo ocurre en el navegador del usuario.</p>
+
+  <h3>Datos guardados localmente</h3>
+  <p>Los proyectos, el catálogo, la configuración y los archivos PDF de fichas
+  técnicas que el usuario cree o importe se guardan únicamente en el
+  almacenamiento local de su navegador (IndexedDB), en su propio dispositivo.
+  Esos datos no se envían a ningún servidor del propietario de la plataforma
+  ni a terceros. Si el usuario borra los datos del sitio en su navegador, esa
+  información local se elimina; por eso la plataforma permite descargar cada
+  proyecto como archivo <code>.moon</code> para respaldarlo donde el usuario
+  prefiera.</p>
+
+  <h3>Google Drive (opcional)</h3>
+  <p>El usuario puede, si lo desea, conectar su cuenta de Google para guardar
+  y leer sus proyectos en su propio Google Drive. Esta función es totalmente
+  opcional: sin iniciar sesión, la plataforma funciona igual, 100&nbsp;% local.</p>
+  <ul>
+    <li>Se solicita únicamente el permiso mínimo <code>drive.file</code> de
+    Google. Con ese permiso, la plataforma solo puede ver y gestionar los
+    archivos y carpetas que ella misma crea, o que el usuario abre
+    expresamente con ella. No puede leer el resto del Drive del usuario, ni
+    su correo, ni otros datos de su cuenta.</li>
+    <li>Los proyectos se guardan en la cuenta del propio usuario, dentro de la
+    carpeta <code>Moonlight-DesingTools/INST-ESP</code>, con una carpeta por
+    proyecto. Esos archivos ocupan el espacio de su cuenta y están bajo su
+    control exclusivo.</li>
+    <li>Subir o bajar proyectos entre el navegador y Drive es siempre una
+    acción manual del usuario, con confirmación. No hay sincronización
+    automática en segundo plano.</li>
+    <li>La contraseña de Google nunca pasa por esta plataforma: el inicio de
+    sesión ocurre en la ventana oficial de Google. El permiso temporal vive
+    solo en la memoria de la pestaña del navegador, caduca por sí solo y no
+    se guarda de forma permanente.</li>
+    <li>La plataforma no solicita ni muestra el nombre, el correo ni la foto
+    de la cuenta conectada, porque eso exigiría permisos adicionales
+    innecesarios.</li>
+  </ul>
+
+  <h3>Qué no recopilamos</h3>
+  <ul>
+    <li>No se recopilan datos personales de ningún tipo.</li>
+    <li>No hay analítica, rastreo, cookies de seguimiento ni publicidad.</li>
+    <li>No se venden, alquilan ni comparten datos con terceros.</li>
+    <li>El propietario de la plataforma no tiene acceso a los proyectos, las
+    fichas ni los archivos que cada usuario guarde en su navegador o en su
+    cuenta de Google Drive.</li>
+  </ul>
+  <p>Como en cualquier sitio web, el proveedor que aloja la página (por
+  ejemplo, el servicio de publicación de páginas estáticas) puede registrar
+  datos técnicos básicos de acceso, como la dirección IP, conforme a sus
+  propias políticas. La plataforma en sí no procesa ni utiliza esa
+  información. De igual forma, el uso de Google Drive se rige por la política
+  de privacidad de Google.</p>
+
+  <h3>Control del usuario sobre sus datos</h3>
+  <ul>
+    <li><strong>Desconectar Drive:</strong> desde la propia plataforma, en
+    Configuración, el usuario puede cerrar la sesión de Google Drive; al
+    hacerlo, el permiso se revoca.</li>
+    <li><strong>Revocar el acceso desde Google:</strong> en cualquier momento,
+    desde la configuración de seguridad de su cuenta de Google (sección de
+    acceso de terceros a la cuenta), el usuario puede retirar el permiso
+    concedido a esta aplicación.</li>
+    <li><strong>Borrar datos locales:</strong> desde Configuración, la
+    plataforma permite borrar los PDFs de fichas o eliminar todos los datos
+    locales; también pueden borrarse desde los ajustes del navegador.</li>
+    <li><strong>Borrar datos de Drive:</strong> los archivos guardados en
+    <code>Moonlight-DesingTools/INST-ESP</code> pueden eliminarse directamente
+    desde Google Drive cuando el usuario lo desee.</li>
+  </ul>
+
+  <h3>Cambios a esta política</h3>
+  <p>Si esta política cambia, la versión actualizada se publicará en esta
+  misma página, indicando la fecha de última actualización. Como la
+  plataforma no recopila datos de contacto, se recomienda revisar esta página
+  de vez en cuando.</p>
+
+  <h2 class="part" id="condiciones">Condiciones de uso</h2>
+
+  <div class="summary">
+    <p>En resumen: es una herramienta gratuita de cálculo que corre en el
+    navegador del usuario, sin servidor ni cuentas propias. Se usa bajo la
+    responsabilidad de quien la usa, y sus resultados son un apoyo al diseño
+    que debe verificar un profesional responsable antes de construir o
+    instalar.</p>
+  </div>
+
+  <h3>Naturaleza de la herramienta</h3>
+  <p>La Plataforma de Diseño Moonlight DesignTools es una herramienta web
+  gratuita de apoyo al diseño de instalaciones especiales. No es un servicio
+  con servidor: no hay cuentas de usuario propias, ni almacenamiento central,
+  ni relación contractual de prestación de servicios entre el propietario de
+  la plataforma y quien la usa. Todo el cálculo y el guardado de datos
+  ocurren en el navegador del usuario o, si este lo decide, en su propia
+  cuenta de Google Drive, como se describe en la
+  <a href="#privacidad">política de privacidad</a> de esta misma página.</p>
+  <p>Al usar la plataforma, el usuario acepta estas condiciones. Si no está de
+  acuerdo con ellas, debe dejar de usarla.</p>
+
+  <h3>Uso bajo responsabilidad del usuario</h3>
+  <p>El uso de la plataforma es bajo la exclusiva responsabilidad del usuario.
+  Los datos que captura, los parámetros que elige y las decisiones de diseño
+  que toma a partir de los resultados son suyos. El usuario es responsable de
+  usar la herramienta conforme a la ley aplicable y, si conecta su cuenta de
+  Google Drive, también conforme a las condiciones del servicio de Google.</p>
+
+  <h3>Resultados: apoyo al diseño, no garantía</h3>
+  <p>Los cálculos y reportes que genera la plataforma (por ejemplo, caída de
+  tensión, voceo, baterías y canalizaciones) son una ayuda para el diseño.
+  No sustituyen el criterio de un profesional responsable ni garantizan la
+  exactitud o idoneidad del resultado para un proyecto específico: dependen
+  de los datos capturados y de los supuestos de cada cálculo.</p>
+  <p>Antes de construir, instalar o entregar un proyecto, los resultados
+  deben verificarse por un profesional responsable, contrastándolos con las
+  normas aplicables, los manuales y fichas de los fabricantes y las
+  condiciones reales de la obra. En caso de diferencia, prevalecen las normas
+  y la documentación oficial de los fabricantes. El propietario de la
+  plataforma no se hace responsable de daños o perjuicios derivados del uso
+  de los resultados sin esa verificación.</p>
+
+  <h3>Datos y respaldos</h3>
+  <p>Los proyectos, fichas y archivos que el usuario cree son suyos y quedan
+  bajo su control, ya sea en el almacenamiento local de su navegador o en su
+  propia cuenta de Google Drive. El propietario de la plataforma no los
+  recibe ni puede recuperarlos.</p>
+  <p>Respaldar esa información es responsabilidad del usuario: se recomienda
+  descargar periódicamente cada proyecto como archivo <code>.moon</code> (o en
+  ZIP con sus fichas) y conservarlo en un lugar seguro, porque borrar los
+  datos del navegador, cambiar de dispositivo o eliminar archivos de Drive
+  puede hacer que la información se pierda sin posibilidad de recuperación
+  por parte de la plataforma.</p>
+
+  <h3>Disponibilidad y cambios</h3>
+  <p>La plataforma se ofrece tal como está, sin garantía de disponibilidad,
+  continuidad ni ausencia de errores. Puede cambiar, actualizarse o dejar de
+  publicarse en cualquier momento, sin aviso previo. Como los datos viven en
+  el navegador o en la cuenta de cada usuario, dejar de publicarse no borra
+  los archivos <code>.moon</code> ya descargados ni los guardados en su
+  Drive.</p>
+  <p>Estas condiciones pueden actualizarse; la versión vigente será la
+  publicada en esta página, con su fecha de última actualización. Seguir
+  usando la plataforma después de un cambio implica aceptar la versión
+  actualizada.</p>
+
+  <h3>Contacto</h3>
+  <p>Para preguntas sobre esta política, estas condiciones o la plataforma, el
+  contacto es a través de la <a href="../index.html">página principal de la
+  Plataforma de Diseño</a>.</p>
+</main>
+<footer>Moonlight DesignTools · Plataforma de Diseño — Privacidad y condiciones de uso</footer>
+</body>
+</html>
