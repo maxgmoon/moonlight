@@ -3415,8 +3415,7 @@ function driveConfigHTML(){
   '<details class="help"><summary>Permiso mínimo y seguridad</summary><div class="body">'+
   '<p>Se pide únicamente el permiso <code>drive.file</code>: la plataforma solo puede ver y gestionar los archivos '+
   'y carpetas que ella misma crea (o que el usuario abre expresamente con ella). No puede leer el resto del Drive, '+
-  'ni el correo, ni otros datos de la cuenta. Por eso tampoco se muestra el nombre o correo de la cuenta conectada: '+
-  'eso exigiría permisos adicionales innecesarios.</p>'+
+  'ni el correo, ni otros datos de la cuenta.</p>'+
   '<p>La contraseña nunca pasa por esta página: el inicio de sesión ocurre en la ventana de Google. El permiso '+
   'temporal vive solo en la memoria de la pestaña, caduca solo y se revoca al cerrar sesión; no se guarda en el '+
   'navegador. Como la plataforma solo ve lo que ella crea, si ya existe una carpeta con el mismo nombre creada a mano, '+
@@ -3433,7 +3432,9 @@ function driveConfigHTML(){
   'Este flujo no necesita URI de redirección ni secreto.</li>'+
   '<li>Pegar aquí el <b>Client ID</b> resultante y conectar. Para compartir la plataforma ya lista, el propietario '+
   'puede dejar ese Client ID fijo en el código; seguirá siendo solo un identificador público.</li>'+
-  '</ol></div></details></section>';
+  '</ol></div></details>'+
+  '<p class="sub" style="margin:10px 0 0">Consulta la <a href="policies/" target="_blank" rel="noopener">política de privacidad '+
+  'y condiciones de uso</a> de la plataforma: datos locales en este navegador y Google Drive opcional con permiso mínimo.</p></section>';
 }
 function driveCardHTML(card){
   const local=card.local, entry=card.drive;
@@ -5332,5 +5333,6 @@ $("#file-import").addEventListener("change",async e=>{
   }
 })();
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "baaead96baab4126aea70b24fca42d9f"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
