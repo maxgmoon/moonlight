@@ -376,9 +376,15 @@ footer.foot{padding:0 16px 26px;font-size:12px;line-height:1.5}
 
 /* ---------- campos numericos (texto decimal con spinner propio) ---------- */
 .numwrap{position:relative;display:block;min-width:0}
-table.tbl .numwrap{min-width:78px}
-.numwrap>input[data-num]{width:100%;padding-right:20px}
-.numwrap .spin{position:absolute;right:2px;width:16px;height:calc(50% - 3px);padding:0;border:none;
+/* Offset permanente: el texto nunca queda bajo los botones ▲▼ (16px + margen),
+   en reposo, al pasar el mouse y al teclear, también con valores largos. */
+input[data-num]{padding-right:24px}
+table.tbl .numwrap{min-width:84px}
+/* Especificidad mayor que `table.tbl input[type="text"]`, cuyo padding
+   compacto anulaba el offset y dejaba el número bajo los botones. */
+.numwrap>input[data-num],table.tbl .numwrap>input[data-num],
+table.tbl.voceo .numwrap>input[data-num]{width:100%;padding-right:24px}
+.numwrap .spin{position:absolute;right:3px;width:16px;height:calc(50% - 3px);padding:0;border:none;z-index:1;
   background:transparent;color:var(--faint);font-size:8px;line-height:1;border-radius:4px;opacity:0;
   display:flex;align-items:center;justify-content:center;transition:opacity .12s,color .12s,background .12s}
 .numwrap .spin.up{top:2px}
