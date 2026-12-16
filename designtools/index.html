@@ -623,13 +623,16 @@ const I18N_EXACT={
 "Módulos máx. por lazo":"Max. modules per loop",
 "Dispositivos máx. totales por lazo (opcional)":"Max. total devices per loop (optional)",
 "Puntos máximos totales":"Max. total points",
-"Potencia de voceo disponible (W, 0 = sin voceo)":"Available voice evacuation power (W, 0 = no voice evacuation)",
+"Potencia máxima de voceo (W, 0 = sin voceo)":"Maximum voice evacuation power (W, 0 = no voice evacuation)",
 "Amperaje máximo total NAC (A)":"Max. total NAC current (A)",
 "Amperaje máximo por NAC (A)":"Max. current per NAC (A)",
 "Voltaje inicial 24VDC (V, batería baja)":"Initial 24VDC voltage (V, low battery)",
 "Marca de cable NAC":"NAC cable brand",
 "Tipo de cable NAC":"NAC cable type",
-"Potencia disponible (W)":"Available power (W)",
+"Potencia máxima total del amplificador (W)":"Amplifier total maximum power (W)",
+"Nº de circuitos de voceo (Clase B)":"No. of voice evacuation circuits (Class B)",
+"Margen de seguridad voceo % (vacío = general)":"Voice evacuation safety margin % (blank = general)",
+"Potencia máxima del circuito (W)":"Maximum circuit power (W)",
 "Ancho (mm, opcional)":"Width (mm, optional)",
 "Alto (mm, opcional)":"Height (mm, optional)",
 "Fondo (mm, opcional)":"Depth (mm, optional)",
@@ -721,7 +724,15 @@ const I18N_EXACT={
 "una distancia: el tramo desde la bocina anterior":"one distance is entered: the segment from the previous speaker",
 "(en la primera, desde el amplificador);":"(for the first one, from the amplifier);",
 "la columna de distancia acumulada es la suma de esos tramos, es decir, la distancia de esa bocina hasta el amplificador, y se calcula sola.":"the accumulated distance column is the sum of those segments, that is, the distance from that speaker to the amplifier, and it is calculated automatically.",
-"La ocupación del equipo es la suma de taps entre su potencia disponible: ámbar arriba de 80%, roja arriba de 100%.":"Device loading is the sum of taps divided by its available power: amber above 80%, red above 100%.",
+"La":"The",
+"potencia máxima total":"total maximum power",
+"del amplificador se reparte entre sus circuitos, pero no tiene que ser en partes iguales: cada circuito declara su":"of the amplifier is shared among its circuits, but not necessarily in equal parts: each circuit declares its",
+"propia potencia máxima configurable":"own configurable maximum power",
+"en su ficha (p. ej. 20+10+10+10 W en un amplificador de 50 W; el valor inicial sugerido es el total entre el número de circuitos). Si la suma de máximos por circuito excede la potencia máxima total, la configuración se marca inválida. Sobre cada máximo se aplica el":"in its record (e.g. 20+10+10+10 W on a 50 W amplifier; the suggested starting value is the total divided by the number of circuits). If the sum of per-circuit maximums exceeds the total maximum power, the configuration is flagged invalid. Each maximum is reduced by the",
+"margen de seguridad":"safety margin",
+"(20% por defecto, editable por amplificador y en Configuración): la":"(20% by default, editable per amplifier and in Settings): the",
+"capacidad útil":"usable capacity",
+"es la máxima menos el margen —en 50 W, 40 W útiles— y el semáforo, tanto del total como de cada circuito, es ámbar al pasar la capacidad útil y rojo al pasar la potencia máxima absoluta.":"is the maximum minus the margin —40 W usable on a 50 W amplifier— and the indicator, for both the total and each circuit, turns amber above usable capacity and red above the absolute maximum power.",
 "Sin paneles ni amplificadores":"No panels or amplifiers",
 "Agregar un panel con voceo o un amplificador con su potencia disponible y capturar sus circuitos de bocinas.":"Add a panel with voice evacuation or an amplifier with its available power and enter its speaker circuits.",
 "Definir potencia en su ficha":"Set power in its record",
@@ -729,6 +740,12 @@ const I18N_EXACT={
 "Ocupación alta":"High loading",
 "＋ Circuito de voceo":"＋ Voice evacuation circuit",
 "Ocupación del equipo":"Device loading",
+"Configuración inválida":"Invalid configuration",
+"Sobre capacidad útil":"Above usable capacity",
+"Circuito sobrecargado":"Circuit overloaded",
+"Sin potencia máxima definida":"No maximum power set",
+"W máx.":"Max. W",
+"Circ. voceo":"Voice circ.",
 "Este equipo aún no tiene circuitos de voceo. Agregar el primero con «＋ Circuito de voceo».":"This device has no voice evacuation circuits yet. Add the first one with “＋ Voice evacuation circuit”.",
 "Sin bocinas":"No speakers",
 "Nombre del circuito":"Circuit name",
@@ -1044,6 +1061,10 @@ const I18N_EXACT={
 "Voltaje inicial por defecto (V)":"Default initial voltage (V)",
 "Voltaje mínimo en dispositivo (V)":"Minimum voltage at device (V)",
 "Resistencias de cable 24 VDC (Ω/1000 ft)":"24 VDC cable resistances (Ω/1000 ft)",
+"Parámetros generales 24 VDC y voceo":"General 24 VDC and voice evacuation parameters",
+"Voceo: margen de seguridad y resistencias":"Voice evacuation: safety margin and resistances",
+"Margen de seguridad de voceo por defecto (%)":"Default voice evacuation safety margin (%)",
+"Reserva que no se debe saturar: con 20% la capacidad útil de un amplificador de 50 W es 40 W (ámbar al pasar la útil, rojo al pasar la máxima). Aplica al total y a cada circuito; cada amplificador puede declarar su propio margen en su ficha.":"Reserve that must not be saturated: with 20% the usable capacity of a 50 W amplifier is 40 W (amber above usable, red above maximum). It applies to the total and to each circuit; each amplifier can declare its own margin in its record.",
 "Resistencias de voceo (Ω/1000 ft)":"Voice evacuation resistances (Ω/1000 ft)",
 "Tablas de tubería (Tabla 4 NOM/NEC)":"Conduit tables (Table 4 NOM/NEC)",
 "Área total (100%) y diámetro interno por tipo y tamaño comercial, editables si la normativa aplicable o el fabricante difieren.":"Total area (100%) and inside diameter by type and trade size, editable if applicable regulations or the manufacturer differ.",
@@ -1529,14 +1550,39 @@ const I18N_PHRASES=[
 ["recorrido","run"],
 ["Este NAC supera su máximo de","This NAC exceeds its maximum of"],
 ["Resistencia","Resistance"],
+["Ocupación del equipo (margen","Device loading (margin"],
+["W útiles","W usable"],
+["(máx.","(max."],
+["máx.","max."],
+["· margen","· margin"],
+["· útil","· usable"],
+["Configuración inválida: la suma de potencias máximas por circuito (","Invalid configuration: the sum of per-circuit maximum powers ("],
+["W) excede la potencia máxima total del amplificador (","W) exceeds the amplifier total maximum power ("],
+["W). Ajustar la potencia máxima de cada circuito en su ficha (p. ej. 20+10+10+10 en un amplificador de 50 W).","W). Adjust each circuit maximum power in its record (e.g. 20+10+10+10 on a 50 W amplifier)."],
+["Hay ","There are "],
+["circuito(s) capturado(s) y la ficha declara","captured circuit(s) and the record declares"],
+["circuito(s). Revisar el número de circuitos del equipo o eliminar los sobrantes.","circuit(s). Check the device number of circuits or delete the extras."],
+["W (útil","W (usable"],
+["W con margen de","W with a margin of"],
+["W y la útil es","W and usable capacity is"],
+["W (máxima","W (maximum"],
+["W menos margen de seguridad de","W minus a safety margin of"],
+["Circuito sobrecargado: la carga es","Circuit overloaded: the load is"],
+["W y su potencia máxima configurada es","W and its configured maximum power is"],
+["%). Repartir","%). Move"],
+["a otro circuito o subir su máximo sin exceder el total del amplificador.","to another circuit or raise its maximum without exceeding the amplifier total."],
+["Sobre la capacidad útil del circuito: la carga es","Above the circuit usable capacity: the load is"],
+["carga ","load "],
+[" W de "," W of "],
+["W, margen","W, margin"],
 ["circuito(s)","circuit(s)"],
-["W disponibles","W available"],
+["W máx. total","W max. total"],
 ["sin potencia de voceo definida","no voice evacuation power defined"],
 ["última ","last "],
 ["Equipo sobrecargado: los taps suman","Device overloaded: taps add up to"],
-["W y dispone de","W and it has"],
-["Ocupación alta (","High loading ("],
-["): queda poca reserva para crecimiento o pérdidas.","): little reserve remains for growth or losses."],
+["W y la potencia máxima total es","W and the total maximum power is"],
+["Sobre la capacidad útil: los taps suman","Above usable capacity: taps add up to"],
+["%). Se está consumiendo la reserva.","%). The reserve is being consumed."],
 ["Última bocina","Last speaker"],
 ["SPL mín","Min. SPL"],
 ["potencia total","total power"],
@@ -2005,7 +2051,7 @@ function defaultConfig(){return{
                  "Plenum":{10:1.26,12:2.01,14:3.19,16:5.08,18:8.08},
                  "General":{10:1.26,12:2.01,14:3.19,16:5.08,18:8.08} }
   },
-  voceoResist:{10:1.26,12:2.01,14:3.19,16:5.08,18:8.08},
+  voceoResist:{10:1.26,12:2.01,14:3.19,16:5.08,18:8.08}, voceoMarginPct:20,
   tuberias:{
     "EMT":[["1/2",16,15.8,196],["3/4",21,20.9,343],["1",27,26.6,556],["1 1/4",35,35.1,968],["1 1/2",41,40.9,1314],["2",53,52.5,2165],["2 1/2",63,69.4,3783],["3",78,85.2,5701],["3 1/2",91,97.4,7451],["4",103,110.1,9521]],
     "IMC":[["1/2",16,16.8,222],["3/4",21,21.9,377],["1",27,28.1,620],["1 1/4",35,36.8,1064],["1 1/2",41,42.7,1432],["2",53,54.6,2341],["2 1/2",63,64.9,3308],["3",78,80.7,5115],["3 1/2",91,93.2,6822],["4",103,105.4,8725]],
@@ -2151,6 +2197,47 @@ function speakerDist(s){
   if(s.dist!==undefined&&s.dist!==null&&s.dist!=="") return num(s.dist);
   return Math.ceil(num(s.distH)+num(s.distEntre)+num(s.distFuente));
 }
+/* Potencia de voceo: cada amplificador (o panel con voceo) declara su
+   potencia máxima total (watts), su número de circuitos (circuitsCount,
+   por defecto 4 Clase B) y un margen de seguridad en % (voceoMarginPct;
+   vacío = el de la configuración general, 20% por defecto). Cada
+   circuito declara su propia potencia máxima (maxW), configurable de
+   forma independiente: no es un reparto igualitario obligatorio
+   (p. ej. 20+10+10+10 en un amplificador de 50 W); el valor inicial
+   sugerido es total/nº de circuitos. La capacidad útil es la máxima
+   menos el margen: ámbar al pasar la útil, rojo al pasar la máxima. */
+function voceoMargin(eq){
+  const clamp=v=>Math.max(0,Math.min(90,num(v)));
+  if(eq&&eq.voceoMarginPct!==undefined&&eq.voceoMarginPct!==null&&eq.voceoMarginPct!=="")
+    return clamp(eq.voceoMarginPct);
+  const g=(typeof state!=="undefined"&&state.config)?state.config.voceoMarginPct:undefined;
+  return (g===undefined||g===null||g==="")?20:clamp(g);
+}
+function suggestedCircuitMaxW(eq){
+  const n=Math.max(1,Math.round(num(eq&&eq.circuitsCount))||
+    ((eq&&eq.circuits&&eq.circuits.length)||4));
+  return num(eq&&eq.watts)>0?Math.round(num(eq.watts)/n*100)/100:"";
+}
+function powerStatus(load,maxW,marginPct){
+  const max=num(maxW), usable=max*(1-num(marginPct)/100);
+  return{load:num(load),maxW:max,usable,pct:max>0?num(load)/max*100:0,
+    cls:max<=0?"":(num(load)>max?"bad":num(load)>usable?"warn":"ok"),
+    over:max>0&&num(load)>max,overUsable:max>0&&num(load)>usable&&num(load)<=max};
+}
+/* Migración idempotente de características de voceo: proyectos
+   anteriores reciben nº de circuitos (4 o los ya capturados, el mayor),
+   margen heredado de la configuración general (20% por defecto) y, en
+   cada circuito sin máximo declarado, el sugerido total/nº circuitos.
+   Un maxW vacío capturado a mano se respeta: significa sin máximo. */
+function ensureVoceoSpecs(eq){
+  if(!eq||(eq.tipo!=="amplificador"&&eq.tipo!=="panel")) return eq;
+  if(eq.circuitsCount===undefined||eq.circuitsCount===null||eq.circuitsCount==="")
+    eq.circuitsCount=Math.max(4,(eq.circuits||[]).length);
+  if(eq.voceoMarginPct===undefined||eq.voceoMarginPct===null) eq.voceoMarginPct="";
+  (eq.circuits||[]).forEach(c=>{
+    if(c.maxW===undefined||c.maxW===null) c.maxW=suggestedCircuitMaxW(eq);});
+  return eq;
+}
 function newEquipo(tipo,data){
   data=data||{};
   const eq={id:uid(),tipo:EQ_TIPOS[tipo]?tipo:"panel",
@@ -2164,6 +2251,7 @@ function newEquipo(tipo,data){
     maxPerNacA:tipo==="fuente"||tipo==="panel"?1.5:"",
     voltage:20.4,cableBrand:"Genesis",cableType:"General",
     watts:tipo==="amplificador"?50:(tipo==="panel"?0:""),
+    circuitsCount:(tipo==="amplificador"||tipo==="panel")?4:"",voceoMarginPct:"",
     widthMm:"",heightMm:"",depthMm:"",batteryCabinet:"",chargerA:"",maxBatteryAh:"",
     notes:"",modules:[],nacs:[],circuits:[],baterias:defaultBatParams("")};
   Object.assign(eq,data);
@@ -2179,8 +2267,12 @@ function newEquipo(tipo,data){
     eq.nacs=Array.from({length:Math.min(16,Math.round(num(eq.nacCount)))},
       (_,i)=>({id:uid(),name:"NAC "+(i+1),devices:[]}));
   eq.nacCount=eq.nacs.length;
-  if(eq.tipo==="amplificador"&&!eq.circuits.length)
-    eq.circuits=[{id:uid(),name:"Circuito NAC 1",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}];
+  if(eq.tipo==="amplificador"&&!eq.circuits.length){
+    const nCirc=Math.max(1,Math.min(16,Math.round(num(eq.circuitsCount))||4));
+    eq.circuits=Array.from({length:nCirc},(_,i)=>({id:uid(),
+      name:"Circuito de voceo "+(i+1),voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}));
+  }
+  ensureVoceoSpecs(eq);
   ensureBatNacs(eq);
   if(eq.baterias.selectedAh===""||eq.baterias.selectedAh===null||eq.baterias.selectedAh===undefined){
     const ah=calcBateriasEquipo(eq).ah;
@@ -2230,6 +2322,9 @@ function ensureBatNacs(eq){
 function ensureEquipo(eq){
   const before=JSON.stringify(eq);
   if(!EQ_TIPOS[eq.tipo]) eq.tipo="panel";
+  if((eq.tipo==="amplificador"||eq.tipo==="panel")&&
+     (eq.circuitsCount===undefined||eq.circuitsCount===null||eq.circuitsCount===""))
+    eq.circuitsCount=Math.max(4,Array.isArray(eq.circuits)?eq.circuits.length:0);
   const def=newEquipo(eq.tipo,{name:eq.name||EQ_TIPOS[eq.tipo]});
   Object.keys(def).forEach(k=>{if(eq[k]===undefined||eq[k]===null) eq[k]=def[k]});
   if(!Array.isArray(eq.modules)) eq.modules=[];
@@ -2240,6 +2335,7 @@ function ensureEquipo(eq){
     n.devices.forEach(d=>{if(!d.id)d.id=uid()})});
   eq.circuits.forEach(c=>{if(!c.id)c.id=uid(); if(!Array.isArray(c.speakers))c.speakers=[];
     c.speakers.forEach(s=>{if(!s.id)s.id=uid(); migrateSpeaker(s)})});
+  ensureVoceoSpecs(eq);
   eq.nacCount=eq.nacs.length;
   eq.baterias=Object.assign(defaultBatParams(""),eq.baterias||{});
   if(!Array.isArray(eq.baterias.lazos)) eq.baterias.lazos=[];
@@ -2339,10 +2435,13 @@ function newSpecialty(name,kind){
             {id:uid(),kind:"device",desc:"Sirena Muro",model:"HGRL",ma:44,candelas:"",db:"Temporal-High",dist:12}]},
           {id:uid(),name:"NAC 2",devices:[]},{id:uid(),name:"NAC 3",devices:[]},{id:uid(),name:"NAC 4",devices:[]}
         ]}),
-      newEquipo("amplificador",{name:"Amplificador A1 (ejemplo)",model:"",watts:50,circuits:[
+      newEquipo("amplificador",{name:"Amplificador A1 (ejemplo)",model:"",watts:50,circuitsCount:4,circuits:[
         {id:uid(),name:"A1-N1 · Circuito de bocinas Nivel 1",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[
           {id:uid(),model:"P2RL",desc:"Bocina de muro",tap:0.5,dist:22},
-          {id:uid(),model:"P2RL",desc:"Bocina de muro",tap:0.5,dist:19}]}]})
+          {id:uid(),model:"P2RL",desc:"Bocina de muro",tap:0.5,dist:19}]},
+        {id:uid(),name:"Circuito de voceo 2",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]},
+        {id:uid(),name:"Circuito de voceo 3",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]},
+        {id:uid(),name:"Circuito de voceo 4",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}]})
     ]};
   }
   return s;
@@ -2693,9 +2792,9 @@ function renderResumenSpec(spec){
   '<button class="btn primary" data-action="select-subtab" data-sub="canalizaciones">Ir a canalizaciones</button> '+
   '<button class="btn" data-action="select-subtab" data-sub="fichas">Fichas técnicas de '+esc(spec.name)+'</button></section>';
 }
-function meterHTML(pct){
+function meterHTML(pct,warnPct){
   const w=Math.max(0,Math.min(100,pct));
-  const cls=pct>100?"bad":(pct>80?"warn":"");
+  const cls=pct>100?"bad":(pct>(warnPct===undefined?80:warnPct)?"warn":"");
   return '<div class="meter"><i class="'+cls+'" style="width:'+w+'%"></i></div>';
 }
 function rowActionBtns(kind,path,idx,total){
@@ -2804,7 +2903,9 @@ function renderEquipoFicha(eq,ei,base){
     numField("Módulos máx. por lazo",ep+".maxModulosPorLazo",eq.maxModulosPorLazo,"1","0")+
     numField("Dispositivos máx. totales por lazo (opcional)",ep+".maxDevicesPerLoop",eq.maxDevicesPerLoop,"1","0")+
     numField("Puntos máximos totales",ep+".maxPoints",eq.maxPoints,"1","0")+
-    numField("Potencia de voceo disponible (W, 0 = sin voceo)",ep+".watts",eq.watts,"1","0");
+    numField("Potencia máxima de voceo (W, 0 = sin voceo)",ep+".watts",eq.watts,"1","0")+
+    numField("Nº de circuitos de voceo (Clase B)",ep+".circuitsCount",eq.circuitsCount,"1","0")+
+    numField("Margen de seguridad voceo % (vacío = general)",ep+".voceoMarginPct",eq.voceoMarginPct,"1","0");
   }
   if(eq.tipo==="panel"||eq.tipo==="fuente"){
     h+=numField("Amperaje máximo total NAC (A)",ep+".maxTotalA",eq.maxTotalA,"0.1","0")+
@@ -2818,7 +2919,9 @@ function renderEquipoFicha(eq,ei,base){
       '</select></label>';
   }
   if(eq.tipo==="amplificador")
-    h+=numField("Potencia disponible (W)",ep+".watts",eq.watts,"1","0");
+    h+=numField("Potencia máxima total del amplificador (W)",ep+".watts",eq.watts,"1","0")+
+    numField("Nº de circuitos de voceo (Clase B)",ep+".circuitsCount",eq.circuitsCount,"1","0")+
+    numField("Margen de seguridad voceo % (vacío = general)",ep+".voceoMarginPct",eq.voceoMarginPct,"1","0");
   h+=numField("Ancho (mm, opcional)",ep+".widthMm",eq.widthMm,"1","0")+
   numField("Alto (mm, opcional)",ep+".heightMm",eq.heightMm,"1","0")+
   numField("Fondo (mm, opcional)",ep+".depthMm",eq.depthMm,"1","0")+
@@ -2890,7 +2993,8 @@ function renderEquipos(spec){
       (eq.tipo==="panel"?'<span class="chip">máx '+fmt0(eq.maxLoops)+' lazo(s)</span>':"")+
       (eq.nacs.length?'<span class="chip">'+eq.nacs.length+' NAC · '+devCount+' disp.</span>':"")+
       (eq.circuits.length?'<span class="chip">'+eq.circuits.length+' circuito(s) voceo · '+spkCount+' bocinas</span>':"")+
-      (eq.tipo==="amplificador"||num(eq.watts)>0?'<span class="chip">'+fmt(eq.watts,1)+' W</span>':"")+
+      (eq.tipo==="amplificador"||num(eq.watts)>0?'<span class="chip">'+fmt(eq.watts,1)+' W máx. total · '+
+        fmt0(eq.circuitsCount)+' circuito(s) · margen '+fmt(voceoMargin(eq),0)+'%</span>':"")+
       (eqDims(eq)?'<span class="chip">'+eqDims(eq)+'</span>':"")+
       (eq.location?'<span class="chip">'+esc(eq.location)+'</span>':"")+
       '</div></section>';
@@ -3053,7 +3157,13 @@ function renderVoceo(spec){
   'Cada bocina puede tener su propio tap y cada equipo (panel con voceo o amplificador) agrupa varios circuitos. '+
   'De cada bocina solo se captura <b>una distancia: el tramo desde la bocina anterior</b> (en la primera, desde el amplificador); '+
   'la columna de distancia acumulada es la suma de esos tramos, es decir, la distancia de esa bocina hasta el amplificador, y se calcula sola. '+
-  'La ocupación del equipo es la suma de taps entre su potencia disponible: ámbar arriba de 80%, roja arriba de 100%.</div></details>';
+  'La <b>potencia máxima total</b> del amplificador se reparte entre sus circuitos, pero no tiene que ser en partes iguales: '+
+  'cada circuito declara su <b>propia potencia máxima configurable</b> en su ficha (p. ej. 20+10+10+10 W en un amplificador de 50 W; '+
+  'el valor inicial sugerido es el total entre el número de circuitos). Si la suma de máximos por circuito excede la potencia '+
+  'máxima total, la configuración se marca inválida. '+
+  'Sobre cada máximo se aplica el <b>margen de seguridad</b> (20% por defecto, editable por amplificador y en Configuración): '+
+  'la <b>capacidad útil</b> es la máxima menos el margen —en 50 W, 40 W útiles— y el semáforo, tanto del total como de cada '+
+  'circuito, es ámbar al pasar la capacidad útil y rojo al pasar la potencia máxima absoluta.</div></details>';
   if(!equiposVoz.length){
     h+='<div class="empty"><div class="big">🔊</div><h3>Sin paneles ni amplificadores</h3>'+
     '<p>Agregar un panel con voceo o un amplificador con su potencia disponible y capturar sus circuitos de bocinas. '+
@@ -3067,42 +3177,68 @@ function renderVoceo(spec){
     const circCalcs=amp.circuits.map(c=>calcCircuit(c));
     const totalTap=circCalcs.reduce((a,c)=>a+c.totalTap,0);
     const spkCount=amp.circuits.reduce((a,c)=>a+c.speakers.length,0);
-    const pct=num(amp.watts)>0?totalTap/num(amp.watts)*100:0;
-    const cls=num(amp.watts)<=0?"":(pct>100?"bad":pct>80?"warn":"ok");
+    const margen=voceoMargin(amp);
+    const tot=powerStatus(totalTap,amp.watts,margen);
+    const pct=tot.pct, cls=tot.cls;
+    const circStatus=amp.circuits.map((c,ci)=>powerStatus(circCalcs[ci].totalTap,c.maxW,margen));
+    const sumaMaxCirc=amp.circuits.reduce((a,c)=>a+num(c.maxW),0);
+    const configInvalida=num(amp.watts)>0&&sumaMaxCirc>num(amp.watts)+1e-9;
+    const circDeclarados=Math.round(num(amp.circuitsCount));
     const openA=isOpen(keyFor("voceo:"+amp.id),ei===defOpenEi);
     h+='<section class="card'+(openA?"":" closed")+'"><div class="tree-head">'+chevBtn(keyFor("voceo:"+amp.id),openA,amp.name)+
       '<div class="grow"><h2>'+esc(amp.name)+
       (amp.model?' <span class="chip copper">'+esc([amp.marca,amp.model].filter(Boolean).join(" "))+'</span>':"")+'</h2>'+
-      '<p class="sub" style="margin:0">'+(amp.location?esc(amp.location)+" · ":"")+amp.circuits.length+' circuito(s) · '+spkCount+' bocinas · '+
-      (num(amp.watts)>0?fmt(amp.watts,1)+' W disponibles':'sin potencia de voceo definida')+'</p></div>'+eqTypeChip(amp)+
-      '<span class="chip '+cls+'"><b>'+fmt(totalTap,2)+' / '+fmt(amp.watts,1)+' W</b> · '+fmt(pct,0)+'%</span>'+
-      '<span class="mini-meter">'+meterHTML(pct)+'</span>'+
-      '<span class="chip '+cls+'">'+(num(amp.watts)<=0?"Definir potencia en su ficha":pct>100?"Sobrecargado":pct>80?"Ocupación alta":"Sin alertas")+'</span>'+
+      '<p class="sub" style="margin:0">'+(amp.location?esc(amp.location)+" · ":"")+
+      amp.circuits.length+'/'+fmt0(circDeclarados||amp.circuits.length)+' circuito(s) · '+spkCount+' bocinas · '+
+      (num(amp.watts)>0?fmt(amp.watts,1)+' W máx. total · margen '+fmt(margen,0)+'% · útil '+fmt(tot.usable,1)+' W'
+        :'sin potencia de voceo definida')+'</p></div>'+eqTypeChip(amp)+
+      '<span class="chip '+cls+'"><b>'+fmt(totalTap,2)+' / '+fmt(tot.usable,1)+' W útiles</b> (máx. '+fmt(amp.watts,1)+') · '+fmt(pct,0)+'%</span>'+
+      '<span class="mini-meter">'+meterHTML(pct,100-margen)+'</span>'+
+      '<span class="chip '+(configInvalida?"bad":cls)+'">'+(num(amp.watts)<=0?"Definir potencia en su ficha":
+        configInvalida?"Configuración inválida":tot.over?"Sobrecargado":tot.overUsable?"Sobre capacidad útil":"Sin alertas")+'</span>'+
       '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-action="edit-equipo" data-ei="'+ei+'">Editar ficha</button>'+
       '<button class="btn sm" data-action="add-circuit" data-ei="'+ei+'">＋ Circuito de voceo</button>'+
       '<button class="btn sm danger ghost" data-action="del-equipo" data-ei="'+ei+'">Eliminar</button></div></div>';
     if(!openA){
       h+='<div class="summary-row">'+amp.circuits.map((circ,ci)=>{
-        const c=circCalcs[ci];
-        return '<span class="chip">'+esc(circ.name)+' · <b>'+fmt(c.totalTap,2)+' W</b> · '+circ.speakers.length+
+        const c=circCalcs[ci], st=circStatus[ci];
+        return '<span class="chip '+st.cls+'">'+esc(circ.name)+' · <b>'+fmt(c.totalTap,2)+' / '+fmt(st.usable,1)+
+          ' W útiles</b> (máx. '+fmt(st.maxW,1)+') · '+circ.speakers.length+
           ' bocinas · '+fmtMa(c.totalLen)+' m'+(circ.speakers.length?' · última '+fmt(c.lastV,1)+' V':'')+'</span>';
       }).join("")+'</div></section>';
       return;
     }
-    h+='<div class="kpis"><div class="kpi '+cls+'"><div class="k">Ocupación del equipo</div>'+
-      '<div class="v">'+fmt(totalTap,2)+' <span class="u">/ '+fmt(amp.watts,1)+' W · '+fmt(pct,1)+'%</span></div>'+meterHTML(pct)+'</div>'+
-      circCalcs.map((c,ci)=>'<div class="kpi"><div class="k">'+esc(amp.circuits[ci].name)+'</div>'+
-        '<div class="v">'+fmt(c.totalTap,2)+' <span class="u">W · '+amp.circuits[ci].speakers.length+' bocinas · '+fmtMa(c.totalLen)+' m</span></div></div>').join("")+
+    h+='<div class="kpis"><div class="kpi '+cls+'"><div class="k">Ocupación del equipo (margen '+fmt(margen,0)+'%)</div>'+
+      '<div class="v">'+fmt(totalTap,2)+' <span class="u">/ '+fmt(tot.usable,1)+' W útiles · máx. '+fmt(amp.watts,1)+' W · '+fmt(pct,1)+'%</span></div>'+
+      meterHTML(pct,100-margen)+'</div>'+
+      circCalcs.map((c,ci)=>{const st=circStatus[ci];
+        return '<div class="kpi '+st.cls+'"><div class="k">'+esc(amp.circuits[ci].name)+'</div>'+
+        '<div class="v">'+fmt(c.totalTap,2)+' <span class="u">/ '+fmt(st.usable,1)+' W útiles · máx. '+fmt(st.maxW,1)+' W · '+
+        amp.circuits[ci].speakers.length+' bocinas · '+fmtMa(c.totalLen)+' m</span></div>'+
+        meterHTML(st.pct,100-margen)+'</div>'}).join("")+
       '</div>';
     if(!amp.circuits.length) h+='<div class="alert info">Este equipo aún no tiene circuitos de voceo. Agregar el primero con «＋ Circuito de voceo».</div>';
-    if(pct>100) h+='<div class="alert bad">⚠ Equipo sobrecargado: los taps suman '+fmt(totalTap,2)+' W y dispone de '+fmt(amp.watts,1)+' W.</div>';
-    else if(pct>80) h+='<div class="alert warn">Ocupación alta ('+fmt(pct,1)+'%): queda poca reserva para crecimiento o pérdidas.</div>';
+    if(configInvalida) h+='<div class="alert bad">⚠ Configuración inválida: la suma de potencias máximas por circuito ('+
+      fmt(sumaMaxCirc,1)+' W) excede la potencia máxima total del amplificador ('+fmt(amp.watts,1)+
+      ' W). Ajustar la potencia máxima de cada circuito en su ficha (p. ej. 20+10+10+10 en un amplificador de 50 W).</div>';
+    if(circDeclarados>0&&amp.circuits.length>circDeclarados)
+      h+='<div class="alert warn">Hay '+amp.circuits.length+' circuito(s) capturado(s) y la ficha declara '+
+        fmt0(circDeclarados)+' circuito(s). Revisar el número de circuitos del equipo o eliminar los sobrantes.</div>';
+    if(tot.over) h+='<div class="alert bad">⚠ Equipo sobrecargado: los taps suman '+fmt(totalTap,2)+
+      ' W y la potencia máxima total es '+fmt(amp.watts,1)+' W (útil '+fmt(tot.usable,1)+' W con margen de '+fmt(margen,0)+'%).</div>';
+    else if(tot.overUsable) h+='<div class="alert warn">Sobre la capacidad útil: los taps suman '+fmt(totalTap,2)+
+      ' W y la útil es '+fmt(tot.usable,1)+' W (máxima '+fmt(amp.watts,1)+' W menos margen de seguridad de '+fmt(margen,0)+
+      '%). Se está consumiendo la reserva.</div>';
     amp.circuits.forEach((circ,ci)=>{
-      const cp=ap+".circuits."+ci, c=circCalcs[ci];
+      const cp=ap+".circuits."+ci, c=circCalcs[ci], st=circStatus[ci];
       const openC=isOpen(keyFor(circ.id),ci===0);
       h+='<div class="tree-node"><div class="tree-head">'+chevBtn(keyFor(circ.id),openC,circ.name)+
         '<h3>'+esc(circ.name)+'</h3>'+
-        '<span class="chip"><b>'+fmt(c.totalTap,2)+' W</b> · '+circ.speakers.length+' bocinas · '+fmtMa(c.totalLen)+' m</span>'+
+        '<span class="chip '+st.cls+'"><b>'+fmt(c.totalTap,2)+' / '+fmt(st.usable,1)+' W útiles</b> (máx. '+fmt(st.maxW,1)+
+        ') · '+fmt(st.pct,0)+'% · '+circ.speakers.length+' bocinas · '+fmtMa(c.totalLen)+' m</span>'+
+        (st.over?'<span class="chip bad">Circuito sobrecargado</span>':
+          st.overUsable?'<span class="chip warn">Sobre capacidad útil</span>':
+          st.maxW<=0?'<span class="chip">Sin potencia máxima definida</span>':"")+
         (circ.speakers.length?'<span class="chip '+(c.lastAtten<-3?"warn":"ok")+'">Última bocina '+fmt(c.lastV,2)+' V · '+fmt(c.lastAtten,2)+' dB · SPL mín '+fmt(c.minSpl,1)+' dB</span>'
           :'<span class="chip">Sin bocinas</span>')+'</div>';
       if(openC){
@@ -3114,7 +3250,14 @@ function renderVoceo(spec){
             GAUGES.map(g=>'<option value="'+g+'"'+(num(circ.awg)===g?" selected":"")+'>'+g+' AWG · '+fmt(state.config.voceoResist[g],2)+' Ω/1000 ft</option>').join("")+'</select></label>'+
           '<label class="fl">Sensibilidad (dB @1W/1m)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.5" data-bind="'+cp+'.sensitivity" value="'+esc(circ.sensitivity)+'" /></label>'+
           '<label class="fl">Distancia a objetivo (m)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.5" data-min="0" data-bind="'+cp+'.targetDist" value="'+esc(circ.targetDist)+'" /></label>'+
+          '<label class="fl">Potencia máxima del circuito (W)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.5" data-min="0" data-bind="'+cp+'.maxW" value="'+esc(circ.maxW??"")+'" /></label>'+
         '</div>'+
+        (st.over?'<div class="alert bad">⚠ Circuito sobrecargado: la carga es '+fmt(c.totalTap,2)+
+          ' W y su potencia máxima configurada es '+fmt(st.maxW,1)+' W (útil '+fmt(st.usable,1)+
+          ' W con margen de '+fmt(margen,0)+'%). Repartir bocinas a otro circuito o subir su máximo sin exceder el total del amplificador.</div>'
+          :st.overUsable?'<div class="alert warn">Sobre la capacidad útil del circuito: la carga es '+fmt(c.totalTap,2)+
+          ' W y la útil es '+fmt(st.usable,1)+' W (máxima '+fmt(st.maxW,1)+' W menos margen de seguridad de '+fmt(margen,0)+
+          '%). Se está consumiendo la reserva.</div>':"")+
         '<div class="tbl-wrap voceo-wrap"><table class="tbl voceo">'+
         '<colgroup><col style="width:3%"><col style="width:11%"><col style="width:13%"><col style="width:8%">'+
         '<col style="width:12%"><col style="width:10%"><col style="width:8%"><col style="width:9%">'+
@@ -3144,7 +3287,8 @@ function renderVoceo(spec){
         '<div class="toolbar" style="margin:6px 0 0"><button class="btn sm primary" data-action="add-speaker" data-ei="'+ei+'" data-ci="'+ci+'">＋ Agregar bocina</button>'+
         (amp.circuits.length>1?'<button class="btn sm danger ghost" data-action="del-circuit" data-ei="'+ei+'" data-ci="'+ci+'">Eliminar circuito</button>':"")+
         '<span style="color:var(--faint);font-size:12px">La distancia de cada bocina es desde la anterior (la primera, desde el amplificador); la acumulada se suma sola.</span></div>'+
-        '<div class="alert info"><b>Reporte del circuito:</b> potencia total '+fmt(c.totalTap,2)+' W · longitud '+fmtMa(c.totalLen)+
+        '<div class="alert '+(st.cls==="bad"?"bad":st.cls==="warn"?"warn":"info")+'"><b>Reporte del circuito:</b> carga '+
+        fmt(c.totalTap,2)+' W de '+fmt(st.usable,1)+' W útiles (máx. '+fmt(st.maxW,1)+' W, margen '+fmt(margen,0)+'%) · longitud '+fmtMa(c.totalLen)+
         ' m · voltaje en la última bocina '+fmt(c.lastV,2)+' V · atenuación acumulada '+fmt(c.lastAtten,3)+
         ' dB · SPL mínimo al objetivo '+fmt(c.minSpl,1)+' dB.</div>';
       }
@@ -3879,7 +4023,7 @@ function renderConfig(){
   '<button class="btn danger" data-action="storage-wipe" data-what="all" style="border-color:var(--red);color:var(--red);font-weight:600">Borrar todos los datos guardados</button>'+
   '</div></section>';
   /* generales */
-  h+='<section class="card"><h2>Parámetros generales 24 VDC</h2><div class="form-grid">'+
+  h+='<section class="card"><h2>Parámetros generales 24 VDC y voceo</h2><div class="form-grid">'+
   '<label class="fl">Voltaje inicial por defecto (V)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.1" data-bind-config="vInicial" value="'+esc(cfg.vInicial)+'" /></label>'+
   '<label class="fl">Voltaje mínimo en dispositivo (V)<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.1" data-bind-config="vMin" value="'+esc(cfg.vMin)+'" /></label>'+
   '</div><h3 style="margin:10px 0 6px">Resistencias de cable 24 VDC (Ω/1000 ft)</h3>';
@@ -3892,7 +4036,14 @@ function renderConfig(){
         '" value="'+esc(cfg.resistencias[brand][type][g])+'" /></td>').join("")+'</tr>').join("")+
     '</tbody></table></div>';
   });
-  h+='<h3 style="margin:10px 0 6px">Resistencias de voceo (Ω/1000 ft)</h3>'+
+  h+='<h3 style="margin:10px 0 6px">Voceo: margen de seguridad y resistencias</h3>'+
+  '<div class="form-grid"><label class="fl">Margen de seguridad de voceo por defecto (%)'+
+  '<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="1" data-min="0" data-max="90" '+
+  'data-bind-config="voceoMarginPct" value="'+esc(cfg.voceoMarginPct??20)+'" /></label></div>'+
+  '<p class="sub" style="margin:4px 0 8px">Reserva que no se debe saturar: con 20% la capacidad útil de un amplificador '+
+  'de 50 W es 40 W (ámbar al pasar la útil, rojo al pasar la máxima). Aplica al total y a cada circuito; '+
+  'cada amplificador puede declarar su propio margen en su ficha.</p>'+
+  '<h3 style="margin:10px 0 6px">Resistencias de voceo (Ω/1000 ft)</h3>'+
   '<div class="form-grid">'+GAUGES.map(g=>'<label class="fl">'+g+' AWG<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-num="1" data-step="0.01" data-min="0" '+
     'data-bind-config="voceoResist.'+g+'" value="'+esc(cfg.voceoResist[g])+'" /></label>').join("")+'</div></section>';
   /* tuberías */
@@ -4322,7 +4473,8 @@ function equipoTemplate(eq){
     maxDevicesPerLoop:eq.maxDevicesPerLoop??"",maxPoints:eq.maxPoints??"",
     nacCount:(eq.nacs||[]).length,maxTotalA:eq.maxTotalA??"",maxPerNacA:eq.maxPerNacA??"",
     voltage:eq.voltage??20.4,cableBrand:eq.cableBrand||"Genesis",cableType:eq.cableType||"General",
-    watts:eq.watts??"",widthMm:eq.widthMm??"",heightMm:eq.heightMm??"",depthMm:eq.depthMm??"",
+    watts:eq.watts??"",circuitsCount:eq.circuitsCount??"",voceoMarginPct:eq.voceoMarginPct??"",
+    widthMm:eq.widthMm??"",heightMm:eq.heightMm??"",depthMm:eq.depthMm??"",
     batteryCabinet:eq.batteryCabinet||"",chargerA:eq.chargerA??"",maxBatteryAh:eq.maxBatteryAh??"",
     modules:(eq.modules||[]).map(m=>({marca:m.marca||"",model:m.model||"",desc:m.desc||"",
       qty:num(m.qty)||1,maStandby:num(m.maStandby),maAlarma:num(m.maAlarma),notes:m.notes||""}))};
@@ -4330,7 +4482,8 @@ function equipoTemplate(eq){
 const equipoDupKey=t=>[t.tipo,t.subtipo,t.marca,t.model,t.desc,num(t.voltageOp),
   num(t.maxLoops),num(t.maxDetectoresPorLazo),num(t.maxModulosPorLazo),
   num(t.maxDevicesPerLoop),num(t.maxPoints),num(t.nacCount),
-  num(t.maxTotalA),num(t.maxPerNacA),num(t.watts),num(t.widthMm),num(t.heightMm),
+  num(t.maxTotalA),num(t.maxPerNacA),num(t.watts),num(t.circuitsCount),
+  String(t.voceoMarginPct??""),num(t.widthMm),num(t.heightMm),
   num(t.depthMm),num(t.chargerA),num(t.maxBatteryAh),
   (t.modules||[]).map(m=>[m.marca,m.model,m.desc,num(m.qty),num(m.maStandby),num(m.maAlarma)].join(":")).join(";")]
   .map(x=>String(x??"").trim().toLowerCase()).join("|");
@@ -4353,6 +4506,7 @@ function equipoFromTemplate(t,name,location){
   if(eq.tipo==="panel"&&(t.circuitsCount||0)>0&&!eq.circuits.length)
     eq.circuits=Array.from({length:Math.min(16,num(t.circuitsCount))},(_,i)=>(
       {id:uid(),name:"Circuito de voceo "+(i+1),voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}));
+  ensureVoceoSpecs(eq);
   ensureBatNacs(eq);
   return eq;
 }
@@ -4379,7 +4533,7 @@ function openEquipoCatalogModal(){
     '<td><input type="text" class="mid" data-catalog-bind="model" data-catalog-id="'+c.id+'" value="'+esc(c.model)+'" /></td>'+
     '<td><input type="text" class="wide" data-catalog-bind="desc" data-catalog-id="'+c.id+'" value="'+esc(c.desc)+'" /></td>'+
     numCell(c,"maxLoops","1")+numCell(c,"nacCount","1")+numCell(c,"maxTotalA","0.1")+
-    numCell(c,"maxPerNacA","0.1")+numCell(c,"watts","1")+
+    numCell(c,"maxPerNacA","0.1")+numCell(c,"watts","1")+numCell(c,"circuitsCount","1")+
     '<td class="calc">'+(c.modules?c.modules.length:0)+' mód.</td>'+
     '<td><button class="btn sm danger ghost" data-action="catalog-del" data-id="'+c.id+'" data-reopen="equipo">✕</button></td></tr>').join("");
   openModal('<h2>Catálogo de equipos reutilizables</h2>'+
@@ -4389,7 +4543,7 @@ function openEquipoCatalogModal(){
   (items.length
     ?'<div class="tbl-wrap"><table class="tbl" style="min-width:760px"><thead><tr><th>Tipo</th><th>Marca</th><th>Modelo</th>'+
      '<th>Descripción</th><th class="num">Lazos máx.</th><th class="num">NAC</th><th class="num">A total</th>'+
-     '<th class="num">A/NAC</th><th class="num">W</th><th>Módulos</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+     '<th class="num">A/NAC</th><th class="num">W máx.</th><th class="num">Circ. voceo</th><th>Módulos</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     :'<div class="alert info">El catálogo de equipos está vacío. Crear una plantilla aquí o guardar la ficha de un equipo del proyecto con ☆ Catálogo.</div>')+
   '<div class="actions"><button class="btn" data-action="catalog-equipo-add" data-tipo="panel">＋ Panel</button>'+
   '<button class="btn" data-action="catalog-equipo-add" data-tipo="fuente">＋ Fuente remota</button>'+
@@ -4444,7 +4598,9 @@ function equipoFormFields(tipo,eq){
     {name:"maxModulosPorLazo",label:"Módulos máx. por lazo",type:"number",step:"1",min:"0",value:v("maxModulosPorLazo",159)},
     {name:"maxDevicesPerLoop",label:"Dispositivos máx. totales por lazo (opcional)",type:"number",step:"1",min:"0",value:v("maxDevicesPerLoop","")},
     {name:"maxPoints",label:"Puntos máximos totales",type:"number",step:"1",min:"0",value:v("maxPoints","")},
-    {name:"watts",label:"Potencia de voceo disponible (W, 0 = sin voceo)",type:"number",step:"1",min:"0",value:v("watts",0)});
+    {name:"watts",label:"Potencia máxima de voceo (W, 0 = sin voceo)",type:"number",step:"1",min:"0",value:v("watts",0)},
+    {name:"circuitsCount",label:"Nº de circuitos de voceo (Clase B)",type:"number",step:"1",min:"0",max:"16",value:v("circuitsCount",4)},
+    {name:"voceoMarginPct",label:"Margen de seguridad voceo % (vacío = general)",type:"number",step:"1",min:"0",max:"90",value:v("voceoMarginPct","")});
   if(tipo==="panel"||tipo==="fuente") fields.push(
     {name:"nacCount",label:"Número de NAC",type:"number",step:"1",min:"0",max:"16",
       value:eq?eq.nacs.length:(tipo==="fuente"?4:2)},
@@ -4457,7 +4613,9 @@ function equipoFormFields(tipo,eq){
     {name:"cableType",label:"Tipo de cable NAC",type:"select",value:v("cableType","General"),
       options:["General","Riser","Plenum"]});
   if(tipo==="amplificador") fields.push(
-    {name:"watts",label:"Potencia disponible (W)",type:"number",step:"1",min:"0",value:v("watts",50),required:true});
+    {name:"watts",label:"Potencia máxima total del amplificador (W)",type:"number",step:"1",min:"0",value:v("watts",50),required:true},
+    {name:"circuitsCount",label:"Nº de circuitos de voceo (Clase B)",type:"number",step:"1",min:"0",max:"16",value:v("circuitsCount",4)},
+    {name:"voceoMarginPct",label:"Margen de seguridad voceo % (vacío = general)",type:"number",step:"1",min:"0",max:"90",value:v("voceoMarginPct","")});
   fields.push(
     {name:"widthMm",label:"Ancho (mm, opcional)",type:"number",step:"1",min:"0",value:v("widthMm","")},
     {name:"heightMm",label:"Alto (mm, opcional)",type:"number",step:"1",min:"0",value:v("heightMm","")},
@@ -4482,7 +4640,10 @@ function equipoDataFromForm(d){
     maxTotalA:nOrEmpty(d.maxTotalA),maxPerNacA:nOrEmpty(d.maxPerNacA),
     voltage:num(d.voltage)||state.config.vInicial,
     cableBrand:d.cableBrand||"Genesis",cableType:d.cableType||"General",
-    watts:nOrEmpty(d.watts),widthMm:nOrEmpty(d.widthMm),heightMm:nOrEmpty(d.heightMm),
+    watts:nOrEmpty(d.watts),
+    circuitsCount:d.circuitsCount===""||d.circuitsCount===undefined?"":Math.max(0,Math.min(16,Math.round(num(d.circuitsCount)))),
+    voceoMarginPct:d.voceoMarginPct===""||d.voceoMarginPct===undefined?"":Math.max(0,Math.min(90,num(d.voceoMarginPct))),
+    widthMm:nOrEmpty(d.widthMm),heightMm:nOrEmpty(d.heightMm),
     depthMm:nOrEmpty(d.depthMm),batteryCabinet:d.batteryCabinet||"",
     chargerA:nOrEmpty(d.chargerA),maxBatteryAh:nOrEmpty(d.maxBatteryAh),notes:d.notes||""};
 }
@@ -4523,8 +4684,12 @@ function openEquipoForm(tipo,opts){
       if(editing){
         const removed=ajustarNacs(eq,data.nacCount);
         Object.assign(eq,data); eq.nacCount=eq.nacs.length;
-        if(eq.tipo==="amplificador"&&!eq.circuits.length)
-          eq.circuits=[{id:uid(),name:"Circuito NAC 1",voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}];
+        if(eq.tipo==="amplificador"&&!eq.circuits.length){
+          const nCirc=Math.max(1,Math.min(16,Math.round(num(eq.circuitsCount))||4));
+          eq.circuits=Array.from({length:nCirc},(_,i)=>({id:uid(),
+            name:"Circuito de voceo "+(i+1),voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]}));
+        }
+        ensureVoceoSpecs(eq);
         ensureBatNacs(eq);
         closeModal(); autosave(); render();
         if(removed) toast("Se quitaron NAC con "+removed+" dispositivo(s).",true);
@@ -6009,7 +6174,8 @@ document.addEventListener("click",async e=>{
     /* ---- voceo ---- */
     case "add-circuit":{
       const eq=spec.deteccion.equipos[num(btn.dataset.ei)]; if(!eq) break;
-      const nc={id:uid(),name:"Circuito de voceo "+(eq.circuits.length+1),voltage:25,awg:18,sensitivity:89,targetDist:10,speakers:[]};
+      const nc={id:uid(),name:"Circuito de voceo "+(eq.circuits.length+1),voltage:25,awg:18,sensitivity:89,targetDist:10,
+        maxW:suggestedCircuitMaxW(eq),speakers:[]};
       eq.circuits.push(nc); ensureBatNacs(eq);
       uiOpen[keyFor("voceo:"+eq.id)]=true; uiOpen[keyFor(nc.id)]=true;
       autosave(); render(); break}
