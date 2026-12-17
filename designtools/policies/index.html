@@ -148,9 +148,13 @@
     carpeta <code>Moonlight-DesingTools/INST-ESP</code>, con una carpeta por
     proyecto. Esos archivos ocupan el espacio de su cuenta y están bajo su
     control exclusivo.</li>
-    <li>Subir o bajar proyectos entre el navegador y Drive es siempre una
-    acción manual del usuario, con confirmación. No hay sincronización
-    automática en segundo plano.</li>
+    <li>Mientras el panel de proyectos está abierto, sin ningún proyecto
+    abierto y con Drive conectado, la plataforma comprueba cada 10 segundos
+    si hay revisiones más recientes para actualizar el estado de cada
+    proyecto. Subir o bajar el contenido entre el navegador y Drive sigue
+    siendo siempre una acción manual del usuario, con confirmación; una
+    versión más reciente en Drive no se sobrescribe sin confirmación
+    expresa del usuario.</li>
     <li>La contraseña de Google nunca pasa por esta plataforma: el inicio de
     sesión ocurre en la ventana oficial de Google. El permiso temporal vive
     solo en la memoria de la pestaña del navegador, caduca por sí solo y no
@@ -331,9 +335,12 @@
     <code>Moonlight-DesingTools/INST-ESP</code> folder, with one folder per
     project. Those files use the space in their account and are under their
     exclusive control.</li>
-    <li>Uploading or downloading projects between the browser and Drive is always a
-    manual action by the user, with confirmation. There is no automatic
-    background synchronization.</li>
+    <li>While the project dashboard is open, with no project open and Drive
+    connected, the platform checks every 10 seconds for newer revisions to
+    update each project's status. Uploading or downloading content between
+    the browser and Drive remains always a manual action by the user, with
+    confirmation; a newer Drive version is not overwritten without the
+    user's express confirmation.</li>
     <li>The Google password never passes through this platform: sign-in
     happens in Google's official window. The temporary permission lives
     only in the browser tab's memory, expires on its own and is not

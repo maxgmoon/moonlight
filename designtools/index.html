@@ -29,13 +29,15 @@ html[data-theme="moonlight"]{
   --glow:radial-gradient(720px 460px at 84px -60px, rgba(242,208,224,.18), rgba(125,159,156,.05) 48%, transparent 70%);
 }
 html[data-theme="moonlight"] body{
-  /* Velo que baja la opacidad del fondo como en la interfaz original: deja
-     predominar el rosa/malva arriba y apaga el verde-azulado inferior hasta
-     casi un gris oscuro neutro. */
-  background-image:linear-gradient(180deg,rgba(86,50,68,.70),rgba(74,46,62,.73) 30%,
-      rgba(58,42,54,.80) 52%,rgba(44,40,47,.87) 72%,rgba(38,42,45,.91)),
-    url("assets/LUbackground.png");
+  /* Respaldo sin JavaScript del fondo vectorial: rosa/malva empolvado
+     arriba, ciruela en el centro y verde-azulado casi apagado abajo.
+     El canvas #moonlight-vector-bg dibuja la malla low-poly en código. */
+  background-image:linear-gradient(180deg,#7d506e 0%,#68465f 28%,#503d52 52%,
+      #3b3545 74%,#2b383d 100%);
   background-size:cover;background-position:center;background-attachment:fixed}
+#moonlight-vector-bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;
+  pointer-events:none;display:block}
+main.wrap,footer.foot{position:relative;z-index:1}
 html[data-theme="moonlight"] .topbar{background:color-mix(in srgb,var(--bg) 72%,transparent)}
 html[data-theme="moonlight"] .card,html[data-theme="moonlight"] .subtabs,
 html[data-theme="moonlight"] .empty{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -450,13 +452,18 @@ details.help p{margin:6px 0}
 .drive-compare-row.head{background:var(--input);color:var(--muted)}
 @media(max-width:560px){.drive-compare-row{grid-template-columns:1fr 1fr}
   .drive-compare-row span{grid-column:1/-1}}
+.modal .actions.drive-conflict-actions{justify-content:flex-start}
+.modal .actions.drive-conflict-actions .btn{white-space:normal;text-align:left}
+.btn.danger-solid{background:var(--red-bg);border-color:var(--red);color:var(--red);font-weight:600}
+.btn.danger-solid:hover{background:var(--red);color:#fff}
 @media print{
-  .topbar,.toolbar,.tabs,.subtabs,.row-actions,.btn,.numwrap .spin{display:none!important}
+  #moonlight-vector-bg,.topbar,.toolbar,.tabs,.subtabs,.row-actions,.btn,.numwrap .spin{display:none!important}
   body{background:#fff;color:#000}.card{box-shadow:none;border-color:#ccc}
 }
 </style>
 </head>
 <body>
+<canvas id="moonlight-vector-bg" aria-hidden="true"></canvas>
 <header class="topbar">
   <div class="moon-wrap"><img src="https://img.icons8.com/color/96/moon-satellite.png" alt="" onerror="this.style.display='none'" /></div>
   <div class="brand">
@@ -1182,7 +1189,10 @@ const I18N_EXACT={
 "⬇ Descargar":"⬇ Download",
 "Escribe un nombre para ver el archivo que se descargará.":"Type a name to see the file that will be downloaded.",
 "● Google Drive conectado":"● Google Drive connected",
-"Sin sincronización automática: cada proyecto se sube o baja solo cuando se pide.":"No automatic sync: each project is uploaded or downloaded only when requested.",
+"El estado se comprueba automáticamente cada 10 segundos en este panel; subir o bajar el contenido sigue siendo manual.":"Status is checked automatically every 10 seconds on this dashboard; uploading or downloading content remains manual.",
+"Última comprobación:":"Last check:",
+"Comprobando Drive…":"Checking Drive…",
+"No se pudo comprobar Drive; se reintentará automáticamente.":"Could not check Drive; it will retry automatically.",
 "↻ Actualizar lista":"↻ Refresh list",
 "Cerrar sesión":"Sign out",
 "○ Google Drive opcional":"○ Optional Google Drive",
@@ -1201,8 +1211,8 @@ const I18N_EXACT={
 "Google Drive (opcional)":"Google Drive (optional)",
 "Cada usuario puede iniciar sesión con su propia cuenta y guardar ahí sus proyectos.":"Each user can sign in with their own account and store their projects there.",
 "Los datos quedan en la cuenta de cada usuario, no en la de quien publica la plataforma, y sin iniciar sesión":"Data stays in each user's account, not in the account of whoever publishes the platform, and without signing in",
-"todo sigue funcionando localmente en este navegador. No hay sincronización automática: subir y bajar":"everything keeps working locally in this browser. There is no automatic sync: uploading and downloading",
-"proyectos siempre es una acción manual con confirmación.":"projects is always a manual action with confirmation.",
+"todo sigue funcionando localmente en este navegador. En el panel de proyectos, el estado de Drive se comprueba":"everything keeps working locally in this browser. On the project dashboard, Drive status is checked",
+"cada 10 segundos; subir y bajar proyectos siempre es una acción manual con confirmación.":"every 10 seconds; uploading and downloading projects is always a manual action with confirmation.",
 "Configurado en el código; pegar otro solo para sustituirlo":"Configured in the code; paste another only to replace it",
 "El Client ID es un identificador público de la aplicación, no una contraseña.":"The Client ID is a public application identifier, not a password.",
 "No pegar nunca el secreto del cliente":"Never paste the client secret",
@@ -1271,7 +1281,8 @@ const I18N_EXACT={
 "Comparando versiones…":"Comparing versions…",
 "Sincronizado ✓":"Synced ✓",
 "Local más reciente":"Local newer",
-"Drive más reciente":"Drive newer",
+"Sincronizar con Drive más reciente":"Sync with the newer Drive version",
+"Conflicto: ambas versiones cambiaron":"Conflict: both versions changed",
 "Las versiones difieren":"Versions differ",
 "Google no terminó de cargar el inicio de sesión. Revisa la conexión e inténtalo de nuevo.":"Google did not finish loading sign-in. Check the connection and try again.",
 "No se pudo cargar el inicio de sesión de Google. Revisa la conexión a internet e inténtalo de nuevo.":"Could not load Google sign-in. Check the internet connection and try again.",
@@ -1317,6 +1328,34 @@ const I18N_EXACT={
 "— no existe —":"— does not exist —",
 "Huella de contenido":"Content hash",
 "ID del proyecto":"Project ID",
+"Archivo en Drive modificado":"Drive file modified",
+"Conflicto de sincronización con Drive":"Drive sync conflict",
+"No se ha subido nada.":"Nothing has been uploaded.",
+"Drive contiene una versión más reciente o distinta de la que se conocía en esta sesión. Revisa las fechas: la versión de Drive no se sobrescribirá a menos que lo confirmes expresamente en esta ventana.":"Drive contains a newer or different version than the one known in this session. Check the dates: the Drive version will not be overwritten unless you expressly confirm it in this window.",
+"Ambas versiones cambiaron desde la última sincronización conocida. Revisa las fechas: la versión de Drive no se sobrescribirá a menos que lo confirmes expresamente en esta ventana.":"Both versions changed since the last known sync. Check the dates: the Drive version will not be overwritten unless you expressly confirm it in this window.",
+"Cancelar no sube ni baja nada. Descargar reemplaza el proyecto local con el de Drive. Guardar una copia local con fecha conserva la versión local sin tocar Drive.":"Cancel uploads and downloads nothing. Downloading replaces the local project with Drive's. Saving a dated local copy preserves the local version without touching Drive.",
+"Descargar la versión de Drive del":"Download the Drive version from",
+"Guardar copia local con fecha (conservar ambas)":"Save a dated local copy (keep both)",
+"Sí, sobrescribir la versión de Drive del":"Yes, overwrite the Drive version from",
+"Comprobando la versión actual en Drive…":"Checking the current Drive version…",
+"Drive cambió otra vez mientras se decidía. No se subió nada; revisa la nueva fecha y decide de nuevo.":"Drive changed again while you were deciding. Nothing was uploaded; check the new date and decide again.",
+"La versión local cambió mientras se decidía. No se subió nada; revisa las fechas y decide de nuevo.":"The local version changed while you were deciding. Nothing was uploaded; check the dates and decide again.",
+"copia local":"local copy",
+"Copia local guardada como":"Local copy saved as",
+"Drive no se modificó.":"Drive was not modified.",
+"Ya hay una operación de Google Drive en curso. Espera a que termine.":"A Google Drive operation is already in progress. Wait for it to finish.",
+"Drive contiene una versión más reciente o distinta. No se subió nada.":"Drive contains a newer or different version. Nothing was uploaded.",
+"Drive cambió otra vez mientras se decidía. No se subió nada.":"Drive changed again while you were deciding. Nothing was uploaded.",
+"Drive cambió otra vez mientras se preparaba la subida. No se sobrescribió la versión nueva.":"Drive changed again while the upload was being prepared. The new version was not overwritten.",
+"Guardando copia local…":"Saving local copy…",
+"No se pudo guardar la copia local.":"Could not save the local copy.",
+"No se pudo comprobar la versión actual en Drive.":"Could not check the current Drive version.",
+"⬇ Sí, sobrescribir la versión local del":"⬇ Yes, overwrite the local version from",
+"Atención: ambas versiones cambiaron desde la última sincronización conocida. Sobrescribir la local puede perder cambios de este equipo; conservar ambos duplica primero el local actual con sufijo de fecha.":"Warning: both versions changed since the last known sync. Overwriting the local one may lose changes from this computer; keeping both first duplicates the current local one with a date suffix.",
+"Drive cambió otra vez mientras se decidía. No se bajó nada; revisa la nueva fecha y decide de nuevo.":"Drive changed again while you were deciding. Nothing was downloaded; check the new date and decide again.",
+"La carpeta de Drive ya no existe.":"The Drive folder no longer exists.",
+"La carpeta que se conocía en Drive ya no existe. No se creará de nuevo a menos que lo confirmes expresamente en esta ventana.":"The folder previously known in Drive no longer exists. It will not be recreated unless you expressly confirm it in this window.",
+"Sí, crear de nuevo la versión en Drive":"Yes, recreate the version in Drive",
 "Se creará la carpeta del proyecto en Drive y se guardará ahí su archivo .moon.":"The project folder will be created in Drive and its .moon file saved there.",
 "La carpeta de Drive existe, pero su .moon no se pudo leer. Sobrescribirla reemplazaría ese archivo; conservar ambos guarda primero una copia fechada de la carpeta actual.":"The Drive folder exists, but its .moon could not be read. Overwriting it would replace that file; keeping both first saves a dated copy of the current folder.",
 "La carpeta de Drive tiene el mismo nombre, pero el ID guardado en su .moon es distinto al del proyecto local. Revisa fechas y huellas antes de sobrescribir; conservar ambos guarda primero una copia fechada de la versión de Drive.":"The Drive folder has the same name, but the ID stored in its .moon differs from the local project's. Check dates and hashes before overwriting; keeping both first saves a dated copy of the Drive version.",
@@ -1358,7 +1397,7 @@ const I18N_EXACT={
 "Para subir o bajar proyectos, primero inicia sesión":"To upload or download projects, first sign in",
 "con la cuenta de Google donde se guardarán. Se pedirá solo el permiso mínimo":"with the Google account where they will be stored. Only the minimum permission",
 "y se usará la carpeta":"will be requested and the folder",
-"de esa cuenta. Nada se sincroniza automáticamente.":"in that account will be used. Nothing syncs automatically.",
+"de esa cuenta. El contenido no se sube ni se baja automáticamente.":"in that account will be used. Content is not uploaded or downloaded automatically.",
 "Nuevo proyecto":"New project",
 "Se crea con las seis especialidades y ejemplos genéricos editables de cálculo.":"It is created with the six specialties and editable generic calculation examples.",
 "Crear proyecto":"Create project",
@@ -2045,7 +2084,7 @@ function enhanceNumericInputs(root){
 /* ---------------- valores por defecto de referencia ---------------- */
 function defaultConfig(){return{
   theme:"moonlight", themeChosen:false, vInicial:20.4, vMin:16.0, loopCatalogSeeded:false,
-  googleDriveClientId:"",
+  googleDriveClientId:"", driveSyncBases:{},
   resistencias:{
     "Genesis":{ "Riser":{10:1.26,12:2.5,14:2.5,16:4.9,18:6.5},
                 "Plenum":{10:1.26,12:1.6,14:2.5,16:4.2,18:6.5},
@@ -2503,9 +2542,10 @@ const GOOGLE_DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
 const DRIVE_ROOT_FOLDER="Moonlight-DesingTools";
 const DRIVE_INST_FOLDER="INST-ESP";
 const DRIVE_FOLDER_MIME="application/vnd.google-apps.folder";
-const driveState={busy:false,token:null,expiresAt:0,clientId:"",projects:[],
-  rootFolderId:null,instFolderId:null,lastRefresh:null,error:"",
-  localHashes:{},expiryTimer:null};
+const driveState={busy:false,operationBusy:false,token:null,expiresAt:0,clientId:"",projects:[],
+  rootFolderId:null,instFolderId:null,lastRefresh:null,lastCheck:null,error:"",
+  localHashes:{},expiryTimer:null,pollTimer:null,pollInFlight:false,
+  pollFailures:0,pollError:"",checkToken:0};
 const project=()=>state.projects.find(p=>p.id===state.currentId)||null;
 const specialty=()=>{const p=project();return p?p.specialties[state.specIdx]||p.specialties[0]:null};
 let saveTimer=null;
@@ -2545,7 +2585,10 @@ function openModal(html,onSubmit){
   const first=$("#modal-root input,#modal-root select,#modal-root textarea");
   if(first) setTimeout(()=>first.focus(),60);
 }
-function closeModal(){$("#modal-root").innerHTML="";modalSubmit=null}
+function closeModal(){
+  $("#modal-root").innerHTML="";modalSubmit=null;
+  if(typeof syncDrivePolling==="function") syncDrivePolling();
+}
 function formModal(opts){
   const fields=opts.fields.map(f=>{
     const v=esc(f.value??"");
@@ -4111,6 +4154,7 @@ function render(){
     applyI18n(document.querySelector("footer.foot"));
     updateLangUI();
   }
+  syncDrivePolling();
 }
 /* Selector único del campo enfocado, para reencontrarlo tras un re-render. */
 function fieldSelector(el){
@@ -4121,6 +4165,14 @@ function fieldSelector(el){
   if(el.dataset.bindConfigList) return '[data-bind-config-list="'+CSS.escape(el.dataset.bindConfigList)+'"]';
   if(el.dataset.catalogBind) return '[data-catalog-bind="'+CSS.escape(el.dataset.catalogBind)+
     '"][data-catalog-id="'+CSS.escape(el.dataset.catalogId||"")+'"]';
+  if(el.dataset.action){
+    let sel=el.tagName.toLowerCase()+'[data-action="'+CSS.escape(el.dataset.action)+'"]';
+    ["id","folderId","idx","sub","key","scope"].forEach(k=>{
+      if(el.dataset[k]!==undefined)
+        sel+='[data-'+k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase())+'="'+CSS.escape(el.dataset[k])+'"]';
+    });
+    return sel;
+  }
   return null;
 }
 /* Re-render sin romper la edición: el campo activo conserva su texto crudo
@@ -4870,7 +4922,9 @@ async function sha256Hex(file){
    - Scope único: drive.file (solo archivos creados/abiertos por
      esta plataforma; no se ve el resto del Drive del usuario).
    - El token vive solo en memoria: no se guarda en IndexedDB ni en
-     almacenamiento del navegador. Nada se sincroniza solo.
+     almacenamiento del navegador. En el dashboard se comprueban las
+     revisiones cada 10 segundos; el contenido solo se sube o baja
+     con acción manual y confirmación.
    - Estructura en la cuenta de cada usuario:
      Moonlight-DesingTools / INST-ESP / <carpeta por proyecto>
    ================================================================ */
@@ -4945,15 +4999,71 @@ function ensureLocalDriveHashes(){
       if(changed&&state.view==="dashboard") renderPreservingFocus();})
     .catch(()=>{driveHashPromise=null});
 }
+/* Huella de la revisión concreta de Drive que el usuario vio. El
+   consentimiento para sobrescribir se ata a esta huella y a la huella
+   local: si cualquiera cambia, el consentimiento deja de valer. */
+function driveEntryFingerprint(entry){
+  if(!entry) return null;
+  return{folderId:entry.folderId||"",folderName:entry.folderName||"",
+    fileId:entry.fileId||"",fileName:entry.fileName||"",
+    headRevisionId:entry.headRevisionId||"",modifiedTime:entry.modifiedTime||"",
+    md5:entry.md5||"",hash:entry.hash||"",updatedAt:num(entry.updatedAt),
+    projectId:entry.projectId||"",parseError:entry.parseError||""};
+}
+function sameDriveRevision(a,b){
+  if(!a||!b) return !a&&!b;
+  const fa=a.folderId!==undefined&&a.hash!==undefined&&a.fileId!==undefined?a:driveEntryFingerprint(a);
+  const fb=b.folderId!==undefined&&b.hash!==undefined&&b.fileId!==undefined?b:driveEntryFingerprint(b);
+  return fa.folderId===fb.folderId&&fa.fileId===fb.fileId&&
+    fa.headRevisionId===fb.headRevisionId&&fa.modifiedTime===fb.modifiedTime&&
+    fa.md5===fb.md5&&fa.hash===fb.hash&&fa.projectId===fb.projectId&&
+    fa.parseError===fb.parseError;
+}
+/* Base conocida: última versión en la que local y Drive coincidieron
+   en este navegador. Permite distinguir «solo cambió Drive», «solo
+   cambió local» y «cambiaron ambas» sin depender solo del reloj. */
+function driveBaseFor(local){
+  if(!local||!state.config.driveSyncBases) return null;
+  const base=state.config.driveSyncBases[local.id];
+  return base&&base.hash?base:null;
+}
+function setDriveBase(localId,entry,hash){
+  if(!localId||!entry||!hash) return false;
+  if(!state.config.driveSyncBases||typeof state.config.driveSyncBases!=="object")
+    state.config.driveSyncBases={};
+  const next=Object.assign(driveEntryFingerprint(entry),{hash,syncedAt:Date.now()});
+  const prev=state.config.driveSyncBases[localId];
+  if(prev&&sameDriveRevision(prev,next)&&prev.hash===next.hash) return false;
+  state.config.driveSyncBases[localId]=next;
+  return true;
+}
+async function persistDriveBases(){
+  const cfg=clone(state.config);
+  if(/^GOCSPX-/i.test(String(cfg.googleDriveClientId||"").trim()))
+    cfg.googleDriveClientId="";
+  await idbPut("config",Object.assign({id:"main"},cfg));
+}
+function driveChangeState(local,entry,localHash){
+  const base=driveBaseFor(local);
+  if(!base||!localHash||!entry||!entry.hash) return null;
+  return{base,localChanged:localHash!==base.hash,driveChanged:entry.hash!==base.hash};
+}
 function driveSyncStatus(local,entry){
   if(!local||!entry) return null;
   if(entry.parseError) return{key:"error",label:"Drive sin .moon válido",cls:"bad"};
   const localHash=driveState.localHashes[local.id]&&driveState.localHashes[local.id].hash;
   if(!localHash||!entry.hash) return{key:"unknown",label:"Comparando versiones…",cls:"warn"};
   if(localHash===entry.hash) return{key:"equal",label:"Sincronizado ✓",cls:"ok"};
+  const change=driveChangeState(local,entry,localHash);
+  if(change&&change.localChanged&&change.driveChanged)
+    return{key:"conflict",label:"Conflicto: ambas versiones cambiaron",cls:"bad"};
+  if(change&&change.driveChanged&&!change.localChanged)
+    return{key:"drive-newer",label:"Sincronizar con Drive más reciente",cls:"warn"};
+  if(change&&change.localChanged&&!change.driveChanged)
+    return{key:"local-newer",label:"Local más reciente",cls:"warn"};
   const ld=num(local.updatedAt), dd=num(entry.updatedAt);
   if(ld>dd+2000) return{key:"local-newer",label:"Local más reciente",cls:"warn"};
-  if(dd>ld+2000) return{key:"drive-newer",label:"Drive más reciente",cls:"warn"};
+  if(dd>ld+2000) return{key:"drive-newer",label:"Sincronizar con Drive más reciente",cls:"warn"};
   return{key:"differ",label:"Las versiones difieren",cls:"bad"};
 }
 /* Empareja locales con Drive: primero por id del proyecto guardado en
@@ -4997,8 +5107,9 @@ function drivePanelHTML(){
   if(driveConnected()){
     body='<span class="chip ok">● Google Drive conectado</span>'+
     '<span class="chip">Carpeta: <b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+'</b></span>'+
-    (driveState.lastRefresh?'<span class="chip">Lista actualizada: '+esc(fmtDateTime(driveState.lastRefresh))+'</span>':"")+
-    '<span class="drive-note">Sin sincronización automática: cada proyecto se sube o baja solo cuando se pide.</span>'+
+    (driveState.lastCheck?'<span class="chip" id="drive-last-check">Última comprobación: '+esc(fmtDateTime(driveState.lastCheck))+'</span>':"")+
+    '<span class="drive-note">El estado se comprueba automáticamente cada 10 segundos en este panel; subir o bajar el contenido sigue siendo manual.</span>'+
+    (driveState.pollError?'<span class="chip warn">'+esc(driveState.pollError)+'</span>':"")+
     '<div class="spacer"></div>'+
     '<button class="btn sm" data-action="drive-refresh" '+(busy?"disabled":"")+'>↻ Actualizar lista</button>'+
     '<button class="btn sm ghost" data-action="drive-disconnect" '+(busy?"disabled":"")+'>Cerrar sesión</button>';
@@ -5030,7 +5141,7 @@ function driveConfigHTML(){
   const status=driveConnected()
     ?'<span class="chip ok">● Cuenta de Google conectada</span>'+
      '<span class="chip">Permiso: <b>drive.file</b> (mínimo)</span>'+
-     (driveState.lastRefresh?'<span class="chip">Lista actualizada: '+esc(fmtDateTime(driveState.lastRefresh))+'</span>':"")
+     (driveState.lastCheck?'<span class="chip">Última comprobación: '+esc(fmtDateTime(driveState.lastCheck))+'</span>':"")
     :'<span class="chip">○ Sin sesión de Google Drive</span>'+
      '<span class="chip">Permiso que se pedirá: <b>drive.file</b> (mínimo)</span>';
   const buttons=driveConnected()
@@ -5041,8 +5152,8 @@ function driveConfigHTML(){
   return '<section class="card"><h2>Google Drive (opcional)</h2>'+
   '<p class="sub">Cada usuario puede iniciar sesión con su propia cuenta y guardar ahí sus proyectos. '+
   'Los datos quedan en la cuenta de cada usuario, no en la de quien publica la plataforma, y sin iniciar sesión '+
-  'todo sigue funcionando localmente en este navegador. No hay sincronización automática: subir y bajar '+
-  'proyectos siempre es una acción manual con confirmación.</p>'+
+  'todo sigue funcionando localmente en este navegador. En el panel de proyectos, el estado de Drive se comprueba '+
+  'cada 10 segundos; subir y bajar proyectos siempre es una acción manual con confirmación.</p>'+
   '<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'+
   '<label class="fl">Google Drive — Client ID'+
   '<input type="text" data-bind-config="googleDriveClientId" value="'+esc(cfg.googleDriveClientId||"")+'" '+
@@ -5187,9 +5298,11 @@ async function requestDriveToken(selectAccount){
   });
 }
 function clearDriveSession(message){
+  stopDrivePolling();
   driveState.token=null; driveState.expiresAt=0; driveState.clientId="";
   driveState.projects=[]; driveState.rootFolderId=null; driveState.instFolderId=null;
-  driveState.lastRefresh=null;
+  driveState.lastRefresh=null; driveState.lastCheck=null;
+  driveState.pollFailures=0; driveState.pollError="";
   if(driveState.expiryTimer){clearTimeout(driveState.expiryTimer);driveState.expiryTimer=null}
   if(message) driveState.error=message;
 }
@@ -5250,7 +5363,7 @@ async function disconnectDrive(showToast,renderAfter){
   if(showToast!==false) toast("Sesión de Google Drive cerrada y permiso revocado. Los proyectos locales quedan intactos.");
 }
 async function refreshDriveProjects(){
-  if(driveState.busy) return;
+  if(driveState.busy||driveState.operationBusy||driveState.pollInFlight) return;
   if(!driveConnected()){await connectDrive();return}
   driveState.busy=true; driveState.error=""; render();
   try{
@@ -5310,7 +5423,7 @@ function driveApi(path,options){
   }
   return driveJsonUrl("https://www.googleapis.com/drive/v3/"+path,options);
 }
-const DRIVE_FIELDS="id,name,mimeType,modifiedTime,createdTime,size,md5Checksum,parents,appProperties";
+const DRIVE_FIELDS="id,name,mimeType,modifiedTime,createdTime,size,md5Checksum,headRevisionId,parents,appProperties";
 const escDriveQuery=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
 async function listDriveFiles(query){
   const files=[]; let pageToken="";
@@ -5356,10 +5469,11 @@ async function driveDownloadBlob(fileId){
   return resp.blob();
 }
 async function loadDriveEntry(folder){
-  const entry={folderId:folder.id,folderName:folder.name,projectId:"",projectName:"",
+  const entry={folderId:folder.id,folderName:folder.name,
+    folderModifiedTime:folder.modifiedTime||"",projectId:"",projectName:"",
     client:"",location:"",description:"",updatedAt:Date.parse(folder.modifiedTime)||0,
-    fileId:"",fileName:"",modifiedTime:folder.modifiedTime||"",md5:"",size:0,
-    hash:"",project:null,parseError:"",hasFichasFolder:false};
+    fileId:"",fileName:"",modifiedTime:folder.modifiedTime||"",md5:"",
+    headRevisionId:"",size:0,hash:"",project:null,parseError:"",hasFichasFolder:false};
   try{
     const children=await listDriveChildren(folder.id);
     entry.hasFichasFolder=children.some(f=>f.mimeType===DRIVE_FOLDER_MIME&&
@@ -5376,7 +5490,8 @@ async function loadDriveEntry(folder){
     }
     const file=moons[0];
     entry.fileId=file.id; entry.fileName=file.name; entry.modifiedTime=file.modifiedTime||"";
-    entry.md5=file.md5Checksum||""; entry.size=num(file.size);
+    entry.md5=file.md5Checksum||""; entry.headRevisionId=file.headRevisionId||"";
+    entry.size=num(file.size);
     if(entry.size>25*1024*1024){
       entry.parseError="El archivo .moon de Drive es demasiado grande para abrirlo desde la plataforma.";
       return entry;
@@ -5403,30 +5518,179 @@ async function loadDriveEntry(folder){
     return entry;
   }catch(err){
     if(err.status===401) throw err;
-    entry.parseError="No se pudo leer esta carpeta de Drive: "+(err.message||"error desconocido");
+    if(err.status===404){
+      entry.missing=true;
+      entry.parseError="La carpeta de Drive ya no existe.";
+    }else{
+      entry.parseError="No se pudo leer esta carpeta de Drive: "+(err.message||"error desconocido");
+    }
     return entry;
   }
 }
-async function loadDriveProjects(){
-  let structure=await ensureDriveStructure(false);
-  let folders;
-  try{
-    folders=(await listDriveChildren(structure.instId))
-      .filter(f=>f.mimeType===DRIVE_FOLDER_MIME);
-  }catch(err){
-    if(err.status!==404) throw err;
-    driveState.rootFolderId=null; driveState.instFolderId=null;
-    structure=await ensureDriveStructure(true);
-    folders=(await listDriveChildren(structure.instId))
-      .filter(f=>f.mimeType===DRIVE_FOLDER_MIME);
-  }
-  const entries=[];
-  for(const folder of folders) entries.push(await loadDriveEntry(folder));
-  driveState.projects=entries.sort((a,b)=>b.updatedAt-a.updatedAt);
-  driveState.lastRefresh=Date.now();
-  await refreshLocalDriveHashes(false);
-  return entries;
+function driveEntriesSignature(entries){
+  return JSON.stringify((entries||[]).map(e=>[e.folderId,e.folderName,e.fileId,
+    e.fileName,e.modifiedTime,e.headRevisionId,e.md5,e.hash,e.updatedAt,
+    e.projectId,e.parseError,e.hasFichasFolder]));
 }
+let driveLoadPromise=null;
+async function loadDriveProjects(options){
+  options=options||{};
+  if(driveLoadPromise) return driveLoadPromise;
+  driveLoadPromise=(async()=>{
+    const previous=driveState.projects||[];
+    const previousByFolder=new Map(previous.map(e=>[e.folderId,e]));
+    const previousSignature=driveEntriesSignature(previous);
+    let structure=await ensureDriveStructure(false);
+    let folders;
+    try{
+      folders=(await listDriveChildren(structure.instId))
+        .filter(f=>f.mimeType===DRIVE_FOLDER_MIME);
+    }catch(err){
+      if(err.status!==404) throw err;
+      driveState.rootFolderId=null; driveState.instFolderId=null;
+      structure=await ensureDriveStructure(true);
+      folders=(await listDriveChildren(structure.instId))
+        .filter(f=>f.mimeType===DRIVE_FOLDER_MIME);
+    }
+    /* Comprobación ligera para el panel: una consulta de metadatos de
+       los .moon visibles para la app y descarga solo de los que
+       cambiaron de revisión. Si la consulta no está disponible, se
+       vuelve a la lectura completa de cada carpeta. */
+    let moonFiles=null;
+    try{
+      moonFiles=await listDriveFiles("trashed=false and (name contains '.moon' or "+
+        "appProperties has { key='moonlightRole' and value='proyecto' })");
+    }catch(err){
+      if(err.status===401) throw err;
+      moonFiles=null;
+    }
+    const entries=[];
+    for(const folder of folders){
+      const prev=previousByFolder.get(folder.id);
+      const candidates=moonFiles?moonFiles.filter(f=>
+        f.mimeType!==DRIVE_FOLDER_MIME&&/\.moon$/i.test(f.name)&&
+        Array.isArray(f.parents)&&f.parents.includes(folder.id))
+        .sort((a,b)=>{
+          const prefA=normDriveName(a.name)===normDriveName(folder.name+".moon")?0:1;
+          const prefB=normDriveName(b.name)===normDriveName(folder.name+".moon")?0:1;
+          return prefA-prefB||String(b.modifiedTime).localeCompare(String(a.modifiedTime));
+        }):[];
+      const file=candidates[0]||null;
+      const unchanged=!!(prev&&file&&!options.forceReload&&!prev.parseError&&
+        prev.fileId===file.id&&prev.fileName===file.name&&
+        prev.modifiedTime===(file.modifiedTime||"")&&
+        prev.md5===(file.md5Checksum||"")&&
+        prev.headRevisionId===(file.headRevisionId||"")&&
+        prev.size===num(file.size));
+      if(unchanged){
+        entries.push(Object.assign({},prev,{folderName:folder.name,
+          folderModifiedTime:folder.modifiedTime||""}));
+      }else if(moonFiles&&prev&&prev.parseError&&!prev.fileId&&
+          prev.folderModifiedTime===(folder.modifiedTime||"")&&!options.forceReload){
+        entries.push(Object.assign({},prev,{folderName:folder.name}));
+      }else{
+        entries.push(await loadDriveEntry(folder));
+      }
+    }
+    entries.sort((a,b)=>b.updatedAt-a.updatedAt);
+    driveState.projects=entries;
+    driveState.lastRefresh=Date.now();
+    driveState.lastCheck=driveState.lastRefresh;
+    const localHashesChanged=await refreshLocalDriveHashes(false);
+    let basesChanged=false;
+    combinedDriveCards().forEach(card=>{
+      if(!card.local||!card.drive||card.drive.parseError) return;
+      const localHash=driveState.localHashes[card.local.id]&&
+        driveState.localHashes[card.local.id].hash;
+      if(localHash&&localHash===card.drive.hash)
+        basesChanged=setDriveBase(card.local.id,card.drive,localHash)||basesChanged;
+    });
+    if(basesChanged) await persistDriveBases();
+    driveState.lastLoadChanged=localHashesChanged||
+      driveEntriesSignature(entries)!==previousSignature;
+    return entries;
+  })();
+  try{return await driveLoadPromise}
+  finally{driveLoadPromise=null}
+}
+/* ---------- comprobación periódica en el panel ----------
+   Solo en el dashboard, sin proyecto abierto, con Drive conectado y
+   la pestaña visible. Comprueba revisiones cada 10 segundos y
+   actualiza las tarjetas sin recargar; no sube ni baja contenido.
+   Un solo temporizador, sin solapes, con pausa en pestaña oculta o
+   ventana modal abierta y reintento con espera creciente si falla. */
+const DRIVE_POLL_MS=10000;
+function drivePollingWanted(){
+  return driveConnected()&&state.loaded&&state.view==="dashboard"&&
+    !state.currentId&&document.visibilityState==="visible";
+}
+function stopDrivePolling(){
+  if(driveState.pollTimer){clearTimeout(driveState.pollTimer);driveState.pollTimer=null}
+}
+function scheduleDrivePolling(delay){
+  if(driveState.pollTimer||!drivePollingWanted()) return;
+  driveState.pollTimer=setTimeout(()=>{
+    driveState.pollTimer=null;
+    pollDriveDashboard();
+  },Math.max(0,delay||0));
+}
+function syncDrivePolling(){
+  if(!drivePollingWanted()){stopDrivePolling();return}
+  if(driveState.pollInFlight||driveState.pollTimer) return;
+  const elapsed=driveState.lastCheck?Date.now()-driveState.lastCheck:Infinity;
+  scheduleDrivePolling(elapsed>=DRIVE_POLL_MS?0:DRIVE_POLL_MS-elapsed);
+}
+function updateDriveLastCheckChip(){
+  const chip=document.getElementById("drive-last-check");
+  if(chip&&driveState.lastCheck)
+    chip.textContent=tr("Última comprobación:")+" "+fmtDateTime(driveState.lastCheck);
+}
+async function pollDriveDashboard(){
+  if(!drivePollingWanted()) return;
+  if(driveState.pollInFlight) return;
+  const modalOpen=!!document.querySelector("#modal-root .modal-back");
+  if(driveState.busy||driveState.operationBusy||modalOpen){
+    scheduleDrivePolling(DRIVE_POLL_MS); return;
+  }
+  const elapsed=driveState.lastCheck?Date.now()-driveState.lastCheck:Infinity;
+  if(elapsed<DRIVE_POLL_MS-250){
+    scheduleDrivePolling(DRIVE_POLL_MS-elapsed); return;
+  }
+  driveState.pollInFlight=true;
+  const hadPollError=!!driveState.pollError;
+  try{
+    await loadDriveProjects();
+    driveState.pollFailures=0; driveState.pollError="";
+    if(drivePollingWanted()){
+      if(driveState.lastLoadChanged||hadPollError) renderPreservingFocus();
+      else updateDriveLastCheckChip();
+    }
+  }catch(err){
+    if(err.status===401||!driveConnected()){
+      stopDrivePolling();
+      if(state.view==="dashboard") renderPreservingFocus();
+      return;
+    }
+    driveState.pollFailures++;
+    const message="No se pudo comprobar Drive; se reintentará automáticamente.";
+    const firstFailure=driveState.pollError!==message;
+    driveState.pollError=message;
+    if(firstFailure&&drivePollingWanted()) renderPreservingFocus();
+  }finally{
+    driveState.pollInFlight=false;
+    if(drivePollingWanted()){
+      const backoff=driveState.pollFailures
+        ?Math.min(60000,DRIVE_POLL_MS*Math.pow(2,driveState.pollFailures-1))
+        :DRIVE_POLL_MS;
+      scheduleDrivePolling(backoff);
+    }
+  }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden") stopDrivePolling();
+  else syncDrivePolling();
+});
+window.addEventListener("focus",syncDrivePolling);
 async function driveUploadBlob(opts){
   const blob=opts.blob;
   const metadata={name:opts.name,mimeType:opts.mimeType||blob.type||"application/octet-stream",
@@ -5615,12 +5879,83 @@ async function downloadDriveFichas(pr,projectFolderId,onProgress){
 }
 
 /* ---------- subir / bajar con confirmación ---------- */
+function driveVersionDate(entry){
+  if(!entry) return 0;
+  return num(entry.updatedAt)||Date.parse(entry.modifiedTime)||0;
+}
+function updateDriveEntryCache(entry){
+  if(!entry||!entry.folderId) return;
+  const idx=driveState.projects.findIndex(e=>e.folderId===entry.folderId);
+  if(idx>=0) driveState.projects[idx]=entry;
+  else driveState.projects.push(entry);
+  driveState.projects.sort((a,b)=>b.updatedAt-a.updatedAt);
+  driveState.lastCheck=Date.now();
+}
+function driveUploadConflictRequired(local,entry,localHash,expectedEntry,idMismatch){
+  if(!entry) return false;
+  if(entry.parseError) return true;
+  if(!localHash||!entry.hash) return true;
+  if(localHash===entry.hash) return false;
+  if(idMismatch||(entry.projectId&&entry.projectId!==local.id)) return true;
+  /* Si Drive cambió desde la ventana que el usuario está viendo, esa
+     ventana ya no sirve como consentimiento, aunque se reintente. */
+  if(expectedEntry&&!sameDriveRevision(expectedEntry,entry)) return true;
+  const change=driveChangeState(local,entry,localHash);
+  if(change) return change.driveChanged;
+  /* Sin base conocida no se puede saber si solo cambió la versión
+     local o si ambas divergieron en equipos distintos, aunque el
+     reloj local marque una fecha posterior. La primera diferencia
+     exige diálogo expreso; al sincronizar queda registrada la base. */
+  return true;
+}
+function driveConflictError(local,fresh,reason){
+  const err=new Error(reason||"Conflicto de sincronización con Drive");
+  err.code="DRIVE_CONFLICT"; err.localId=local&&local.id;
+  err.freshEntry=fresh||null;
+  return err;
+}
+async function verifyDriveUploadTarget(local,knownEntry,opts){
+  opts=opts||{};
+  const onProgress=opts.onProgress||(()=>{});
+  onProgress("Comprobando que la versión de Drive no haya cambiado…");
+  const localHash=await driveProjectHash(local);
+  driveState.localHashes[local.id]={hash:localHash,updatedAt:local.updatedAt};
+  let fresh=null;
+  if(knownEntry&&knownEntry.folderId){
+    fresh=await loadDriveEntry({id:knownEntry.folderId,name:knownEntry.folderName,
+      modifiedTime:knownEntry.folderModifiedTime||knownEntry.modifiedTime});
+    updateDriveEntryCache(fresh);
+  }else{
+    await loadDriveProjects();
+    fresh=driveEntryForLocal(local);
+  }
+  const expected=opts.expectedEntry||knownEntry||null;
+  const idMismatch=!!(fresh&&fresh.projectId&&fresh.projectId!==local.id);
+  const localChangedSinceWindow=!!(opts.expectedLocalHash&&
+    opts.expectedLocalHash!==localHash&&fresh&&fresh.hash!==localHash);
+  const conflictRequired=localChangedSinceWindow||
+    driveUploadConflictRequired(local,fresh,localHash,expected,idMismatch);
+  const consent=opts.overwriteConsent||null;
+  const validConsent=!!(consent&&!consent.consumed&&fresh&&
+    consent.localId===local.id&&consent.localHash===localHash&&
+    sameDriveRevision(consent.drive,fresh));
+  if(conflictRequired&&!validConsent)
+    throw driveConflictError(local,fresh,
+      "Drive contiene una versión más reciente o distinta. No se subió nada.");
+  if(consent&&fresh&&fresh.hash!==localHash&&!validConsent)
+    throw driveConflictError(local,fresh,
+      "Drive cambió otra vez mientras se decidía. No se subió nada.");
+  if(validConsent) consent.consumed=true;
+  return{fresh,localHash,conflictRequired,idMismatch};
+}
 function driveCompareHTML(local,entry){
   const localHash=local&&driveState.localHashes[local.id]&&driveState.localHashes[local.id].hash;
   const row=(label,lv,dv)=>'<div class="drive-compare-row"><span>'+esc(label)+'</span><b>'+esc(lv)+'</b><b>'+esc(dv)+'</b></div>';
   return '<div class="drive-compare"><div class="drive-compare-row head"><span></span><b>Local</b><b>Google Drive</b></div>'+
   row("Actualizado",local?fmtDateTime(local.updatedAt):"— no existe —",
       entry?fmtDateTime(entry.updatedAt):"— no existe —")+
+  row("Archivo en Drive modificado","—",
+      entry&&entry.modifiedTime?fmtDateTime(Date.parse(entry.modifiedTime)):"—")+
   row("Huella de contenido",localHash?localHash.slice(0,12)+"…":"—",
       entry&&entry.hash?entry.hash.slice(0,12)+"…":"—")+
   row("ID del proyecto",local?String(local.id).slice(-10):"—",
@@ -5664,107 +5999,148 @@ async function performDriveUpload(local,entry,opts){
   opts=opts||{};
   const onProgress=opts.onProgress||(()=>{});
   if(!driveConnected()) throw new Error("La sesión de Google Drive caducó. Vuelve a conectar la cuenta.");
-  const structure=await ensureDriveStructure(false);
-  let targetFolderId=null, targetFolderName=driveFolderName(local.name), existingFileId=null;
-  let preservedCopy="";
-  if(entry){
-    onProgress("Comprobando que la versión de Drive no haya cambiado…");
-    const fresh=await loadDriveEntry({id:entry.folderId,name:entry.folderName,
-      modifiedTime:entry.modifiedTime});
-    if(fresh.fileId!==entry.fileId||fresh.modifiedTime!==entry.modifiedTime||
-       (fresh.hash&&entry.hash&&fresh.hash!==entry.hash)){
-      await loadDriveProjects();
-      throw new Error("La versión de Drive cambió desde que se abrió esta ventana. La lista ya se actualizó: revisa de nuevo fechas y huellas antes de sobrescribir.");
-    }
-    if(opts.keepBoth) preservedCopy=await preserveDriveCopy(fresh,onProgress);
-    targetFolderId=entry.folderId; targetFolderName=entry.folderName;
-    existingFileId=fresh.fileId||null;
-    const desired=driveFolderName(local.name);
-    if(normDriveName(desired)!==normDriveName(targetFolderName)){
-      const siblings=await listDriveChildren(structure.instId);
-      const collision=siblings.some(f=>f.id!==targetFolderId&&
-        f.mimeType===DRIVE_FOLDER_MIME&&normDriveName(f.name)===normDriveName(desired));
-      if(!collision){
-        await driveApi("files/"+encodeURIComponent(targetFolderId)+"?fields="+
-          encodeURIComponent(DRIVE_FIELDS),{method:"PATCH",
-          body:{name:desired,appProperties:{moonlightFolder:"1",moonlightRole:"proyecto",
-            moonlightProjectId:String(local.id).slice(0,100)}}});
-        targetFolderName=desired;
+  if(driveState.operationBusy) throw new Error("Ya hay una operación de Google Drive en curso. Espera a que termine.");
+  driveState.operationBusy=true;
+  try{
+    const structure=await ensureDriveStructure(false);
+    /* Verificación previa a CADA subida, también en reintentos: se
+       compara la revisión fresca de Drive con la base conocida y con
+       la versión que el usuario vio. Si Drive es más reciente o
+       cambió, solo un consentimiento expreso atado a esa revisión
+       exacta permite continuar; el aviso nunca queda como permiso. */
+    const verified=await verifyDriveUploadTarget(local,entry,opts);
+    const fresh=verified.fresh&&!verified.fresh.missing?verified.fresh:null;
+    let targetFolderId=null, targetFolderName=driveFolderName(local.name),
+        existingFileId=null, preservedCopy="";
+    if(fresh){
+      if(opts.keepBoth) preservedCopy=await preserveDriveCopy(fresh,onProgress);
+      targetFolderId=fresh.folderId; targetFolderName=fresh.folderName;
+      existingFileId=fresh.fileId||null;
+      const desired=driveFolderName(local.name);
+      if(normDriveName(desired)!==normDriveName(targetFolderName)){
+        const siblings=await listDriveChildren(structure.instId);
+        const collision=siblings.some(f=>f.id!==targetFolderId&&
+          f.mimeType===DRIVE_FOLDER_MIME&&normDriveName(f.name)===normDriveName(desired));
+        if(!collision){
+          await driveApi("files/"+encodeURIComponent(targetFolderId)+"?fields="+
+            encodeURIComponent(DRIVE_FIELDS),{method:"PATCH",
+            body:{name:desired,appProperties:{moonlightFolder:"1",moonlightRole:"proyecto",
+              moonlightProjectId:String(local.id).slice(0,100)}}});
+          targetFolderName=desired;
+        }
       }
+      /* Segunda comprobación inmediatamente antes de reemplazar el
+         .moon: si otra computadora sincronizó mientras se preparaba
+         la subida (copia de seguridad, renombre), se aborta y se
+         vuelve a pedir decisión sobre la revisión nueva. */
+      const recheck=await loadDriveEntry({id:fresh.folderId,name:targetFolderName,
+        modifiedTime:fresh.folderModifiedTime||fresh.modifiedTime});
+      updateDriveEntryCache(recheck);
+      if(!sameDriveRevision(fresh,recheck)&&recheck.hash!==verified.localHash)
+        throw driveConflictError(local,recheck,
+          "Drive cambió otra vez mientras se preparaba la subida. No se sobrescribió la versión nueva.");
+      existingFileId=recheck.fileId||existingFileId;
+    }else{
+      const collision=driveState.projects.some(e=>
+        normDriveName(e.folderName)===normDriveName(targetFolderName)&&e.projectId!==local.id);
+      if(collision)
+        targetFolderName=await uniqueDriveFolderName(structure.instId,
+          driveFolderName(local.name+" ("+String(local.id).slice(-6)+")"));
+      onProgress("Creando la carpeta del proyecto en Drive…");
+      const folder=await createDriveFolder(targetFolderName,structure.instId,
+        {moonlightRole:"proyecto",moonlightProjectId:String(local.id).slice(0,100)});
+      targetFolderId=folder.id;
     }
-  }else{
-    const collision=driveState.projects.some(e=>
-      normDriveName(e.folderName)===normDriveName(targetFolderName)&&e.projectId!==local.id);
-    if(collision)
-      targetFolderName=await uniqueDriveFolderName(structure.instId,
-        driveFolderName(local.name+" ("+String(local.id).slice(-6)+")"));
-    onProgress("Creando la carpeta del proyecto en Drive…");
-    const folder=await createDriveFolder(targetFolderName,structure.instId,
-      {moonlightRole:"proyecto",moonlightProjectId:String(local.id).slice(0,100)});
-    targetFolderId=folder.id;
+    const fileName=(cleanFileBase(local.name)||"proyecto")+".moon";
+    onProgress("Subiendo "+fileName+" a Drive…");
+    const uploaded=await driveUploadBlob({name:fileName,mimeType:"application/json",
+      parentId:targetFolderId,existingId:existingFileId,
+      blob:new Blob([JSON.stringify(projectPayload(local),null,2)],{type:"application/json"}),
+      appProperties:{moonlightRole:"proyecto",moonlightProjectId:String(local.id).slice(0,100),
+        moonlightUpdatedAt:String(num(local.updatedAt)||Date.now())}});
+    let fichas=null;
+    if(opts.includeFichas){
+      onProgress("Subiendo fichas técnicas por especialidad…");
+      fichas=await uploadDriveFichas(local,targetFolderId,onProgress);
+    }
+    await loadDriveProjects();
+    const synced=driveEntryForLocal(local);
+    if(synced&&setDriveBase(local.id,synced,verified.localHash))
+      await persistDriveBases();
+    return{folderName:targetFolderName,fileName,fichas,preservedCopy,uploaded};
+  }finally{
+    driveState.operationBusy=false;
+    syncDrivePolling();
   }
-  const fileName=(cleanFileBase(local.name)||"proyecto")+".moon";
-  onProgress("Subiendo "+fileName+" a Drive…");
-  await driveUploadBlob({name:fileName,mimeType:"application/json",
-    parentId:targetFolderId,existingId:existingFileId,
-    blob:new Blob([JSON.stringify(projectPayload(local),null,2)],{type:"application/json"}),
-    appProperties:{moonlightRole:"proyecto",moonlightProjectId:String(local.id).slice(0,100),
-      moonlightUpdatedAt:String(num(local.updatedAt)||Date.now())}});
-  let fichas=null;
-  if(opts.includeFichas){
-    onProgress("Subiendo fichas técnicas por especialidad…");
-    fichas=await uploadDriveFichas(local,targetFolderId,onProgress);
-  }
-  await loadDriveProjects();
-  return{folderName:targetFolderName,fileName,fichas,preservedCopy};
 }
 async function performDriveDownload(entry,local,opts){
   opts=opts||{};
   const onProgress=opts.onProgress||(()=>{});
   if(!driveConnected()) throw new Error("La sesión de Google Drive caducó. Vuelve a conectar la cuenta.");
-  onProgress("Comprobando que la versión de Drive no haya cambiado…");
-  const fresh=await loadDriveEntry({id:entry.folderId,name:entry.folderName,
-    modifiedTime:entry.modifiedTime});
-  if(fresh.parseError||!fresh.project) throw new Error(fresh.parseError||
-    "No se pudo leer el proyecto de Drive.");
-  if(fresh.fileId!==entry.fileId||fresh.modifiedTime!==entry.modifiedTime||
-     (fresh.hash&&entry.hash&&fresh.hash!==entry.hash)){
-    await loadDriveProjects();
-    throw new Error("La versión de Drive cambió desde que se abrió esta ventana. La lista ya se actualizó: revisa de nuevo fechas y huellas antes de bajarla.");
-  }
-  const incoming=clone(fresh.project);
-  normalizeFichaRefs(incoming);
-  incoming.specialties.forEach(sp=>normalizeDeteccion(sp));
-  let preservedCopy="";
-  if(local&&opts.keepBoth){
-    const copy=clone(local);
-    copy.id=uid();
-    copy.name=local.name+" (copia local "+driveCopySuffix()+")";
-    copy.createdAt=copy.updatedAt=Date.now();
-    copy.specialties.forEach(sp=>normalizeDeteccion(sp));
-    state.projects.push(copy);
-    await idbPut("projects",clone(copy));
-    preservedCopy=copy.name;
-  }
-  if(local){
-    const idx=state.projects.findIndex(p=>p.id===local.id);
-    if(idx<0) throw new Error("El proyecto local ya no existe. Actualiza la lista e inténtalo de nuevo.");
-    state.projects[idx]=incoming;
-  }else{
-    if(state.projects.some(p=>p.id===incoming.id))
-      throw new Error("Ya existe un proyecto local con el mismo ID. Actualiza la lista y usa «Actualizar local» sobre esa tarjeta.");
-    state.projects.push(incoming);
-  }
-  await idbPut("projects",clone(incoming));
-  let fichas=0;
-  if(opts.includeFichas&&fresh.hasFichasFolder){
-    onProgress("Bajando fichas técnicas de Drive…");
-    fichas=await downloadDriveFichas(incoming,fresh.folderId,onProgress);
+  if(driveState.operationBusy) throw new Error("Ya hay una operación de Google Drive en curso. Espera a que termine.");
+  driveState.operationBusy=true;
+  try{
+    onProgress("Comprobando que la versión de Drive no haya cambiado…");
+    const fresh=await loadDriveEntry({id:entry.folderId,name:entry.folderName,
+      modifiedTime:entry.folderModifiedTime||entry.modifiedTime});
+    updateDriveEntryCache(fresh);
+    if(fresh.parseError||!fresh.project) throw new Error(fresh.parseError||
+      "No se pudo leer el proyecto de Drive.");
+    const expected=opts.expectedEntry||entry;
+    let localHash="";
+    if(local){
+      localHash=await driveProjectHash(local);
+      driveState.localHashes[local.id]={hash:localHash,updatedAt:local.updatedAt};
+    }
+    if(!sameDriveRevision(expected,fresh)||
+       (opts.expectedLocalHash&&localHash&&opts.expectedLocalHash!==localHash&&
+        localHash!==fresh.hash)){
+      const err=new Error("La versión de Drive cambió desde que se abrió esta ventana. La lista ya se actualizó: revisa de nuevo fechas y huellas antes de bajarla.");
+      err.code="DRIVE_CHANGED"; err.freshEntry=fresh;
+      throw err;
+    }
+    const incoming=clone(fresh.project);
+    normalizeFichaRefs(incoming);
+    incoming.specialties.forEach(sp=>normalizeDeteccion(sp));
+    let preservedCopy="";
+    if(local&&opts.keepBoth){
+      const copy=clone(local);
+      copy.id=uid();
+      copy.name=local.name+" (copia local "+driveCopySuffix()+")";
+      copy.createdAt=copy.updatedAt=Date.now();
+      copy.specialties.forEach(sp=>normalizeDeteccion(sp));
+      state.projects.push(copy);
+      await idbPut("projects",clone(copy));
+      preservedCopy=copy.name;
+    }
+    if(local){
+      const idx=state.projects.findIndex(p=>p.id===local.id);
+      if(idx<0) throw new Error("El proyecto local ya no existe. Actualiza la lista e inténtalo de nuevo.");
+      state.projects[idx]=incoming;
+    }else{
+      if(state.projects.some(p=>p.id===incoming.id))
+        throw new Error("Ya existe un proyecto local con el mismo ID. Actualiza la lista y usa «Actualizar local» sobre esa tarjeta.");
+      state.projects.push(incoming);
+    }
     await idbPut("projects",clone(incoming));
+    let fichas=0;
+    if(opts.includeFichas&&fresh.hasFichasFolder){
+      onProgress("Bajando fichas técnicas de Drive…");
+      fichas=await downloadDriveFichas(incoming,fresh.folderId,onProgress);
+      await idbPut("projects",clone(incoming));
+    }
+    await refreshLocalDriveHashes(true);
+    await loadDriveProjects();
+    const synced=driveEntryForLocal(incoming);
+    const incomingHash=driveState.localHashes[incoming.id]&&
+      driveState.localHashes[incoming.id].hash;
+    if(synced&&incomingHash&&setDriveBase(incoming.id,synced,incomingHash))
+      await persistDriveBases();
+    return{project:incoming,fichas,preservedCopy};
+  }finally{
+    driveState.operationBusy=false;
+    syncDrivePolling();
   }
-  await refreshLocalDriveHashes(true);
-  await loadDriveProjects();
-  return{project:incoming,fichas,preservedCopy};
 }
 function setDriveModalBusy(busy,message){
   const status=$("#drive-modal-status");
@@ -5774,16 +6150,177 @@ function setDriveModalBusy(busy,message){
     else el.disabled=el.dataset.driveWasDisabled==="1";
   });
 }
-async function openDriveUploadModal(localId){
+function driveFichasCheckboxHTML(local,entry,checked,forDownload){
+  const nRefs=local?(local.datasheetRefs||[]).length:0;
+  const nPdfs=local?(local.datasheetRefs||[]).filter(r=>{
+    const l=libByRef(r); return l&&l.blob;
+  }).length:0;
+  if(forDownload){
+    return '<label class="check-row"><input type="checkbox" id="drive-include-fichas" '+
+    (entry&&entry.hasFichasFolder?(checked?"checked":""):"disabled")+' />'+
+    '<span>Incluir fichas técnicas de Drive <span class="hint">('+
+    (entry&&entry.hasFichasFolder?"los PDFs se restauran en la biblioteca local, clasificados por especialidad"
+                           :"esta carpeta de Drive no tiene subcarpeta de fichas")+')</span></span></label>';
+  }
+  return '<label class="check-row"><input type="checkbox" id="drive-include-fichas" '+
+  (nRefs?(checked?"checked":""):"disabled")+' />'+
+  '<span>Incluir fichas técnicas <span class="hint">('+nRefs+' en el proyecto, '+nPdfs+
+  ' con PDF local; se guardan en subcarpetas por especialidad'+
+  (entry&&entry.hasFichasFolder?'; si no se marca, las fichas que ya están en Drive quedan como están':"")+')</span></span></label>';
+}
+function driveUploadSuccess(result){
+  closeModal(); render();
+  toast("Proyecto guardado en Drive: "+DRIVE_ROOT_FOLDER+" / "+DRIVE_INST_FOLDER+" / "+
+    result.folderName+" / "+result.fileName+
+    (result.fichas?". Fichas: "+result.fichas.pdfs+" PDF(s) por especialidad.":".")+
+    (result.preservedCopy?" La versión anterior quedó en «"+result.preservedCopy+"».":""));
+}
+function driveDownloadSuccess(result){
+  closeModal(); render();
+  toast("Proyecto «"+result.project.name+"» actualizado en este navegador desde Drive"+
+    (result.fichas?" con "+result.fichas+" ficha(s) PDF restaurada(s)":'')+"."+
+    (result.preservedCopy?" La versión local anterior quedó como «"+result.preservedCopy+"».":""));
+}
+function driveModalError(err,fallback){
+  console.error(err);
+  setDriveModalBusy(false,"");
+  const status=$("#drive-modal-status");
+  if(status) status.innerHTML='<div class="alert bad">'+
+    esc(tr(err.message||fallback))+'</div>';
+  if(!driveConnected()){closeModal();render()}
+}
+/* Diálogo de conflicto: es la única vía para sobrescribir una versión
+   de Drive más reciente, distinta de la base conocida o cambiada
+   desde que se abrió la ventana. El botón de sobrescribir nombra la
+   fecha exacta y crea un consentimiento de un solo uso atado a esa
+   revisión y a la huella local; cancelar o reintentar la subida
+   normal nunca sobrescribe. */
+async function openDriveConflictModal(local,entry,opts){
+  opts=opts||{};
+  local=state.projects.find(p=>p.id===(local&&local.id))||local;
+  if(!local||!entry) return;
+  await refreshLocalDriveHashes(false);
+  const localHash=driveState.localHashes[local.id]&&
+    driveState.localHashes[local.id].hash;
+  const sync=driveSyncStatus(local,entry);
+  const change=driveChangeState(local,entry,localHash);
+  const bothChanged=!!(change&&change.localChanged&&change.driveChanged);
+  const driveDate=fmtDateTime(driveVersionDate(entry));
+  const explanation=entry.missing
+    ?"La carpeta que se conocía en Drive ya no existe. No se creará de nuevo a menos que lo confirmes expresamente en esta ventana."
+    :bothChanged||(sync&&sync.key==="conflict")
+    ?"Ambas versiones cambiaron desde la última sincronización conocida. Revisa las fechas: la versión de Drive no se sobrescribirá a menos que lo confirmes expresamente en esta ventana."
+    :"Drive contiene una versión más reciente o distinta de la que se conocía en esta sesión. Revisa las fechas: la versión de Drive no se sobrescribirá a menos que lo confirmes expresamente en esta ventana.";
+  openModal('<h2>Conflicto de sincronización con Drive</h2>'+
+  (opts.notice?'<div class="alert warn">'+esc(opts.notice)+'</div>':"")+
+  '<div class="alert warn"><b>No se ha subido nada.</b> '+esc(explanation)+'</div>'+
+  '<p class="sub">Destino: <b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / '+
+  esc(entry.folderName)+'</b> en la cuenta conectada. '+
+  'Cancelar no sube ni baja nada. Descargar reemplaza el proyecto local con el de Drive. '+
+  'Guardar una copia local con fecha conserva la versión local sin tocar Drive.</p>'+
+  driveCompareHTML(local,entry)+
+  driveFichasCheckboxHTML(local,entry,!!opts.includeFichas,false)+
+  '<div id="drive-modal-status" style="margin-top:10px"></div>'+
+  '<div class="actions drive-conflict-actions">'+
+  '<button class="btn ghost" data-action="modal-close">Cancelar</button>'+
+  '<button class="btn" id="drive-conflict-download" '+(entry.parseError?"disabled":"")+'>⬇ Descargar la versión de Drive del '+esc(driveDate)+'</button>'+
+  '<button class="btn" id="drive-conflict-local-copy">Guardar copia local con fecha (conservar ambas)</button>'+
+  '<button class="btn danger-solid" id="drive-conflict-overwrite">'+
+  (entry.missing?"Sí, crear de nuevo la versión en Drive":
+    "Sí, sobrescribir la versión de Drive del "+esc(driveDate))+'</button>'+
+  '</div>');
+  const includeFichas=()=>!!($("#drive-include-fichas")&&
+    $("#drive-include-fichas").checked);
+  $("#drive-conflict-download").addEventListener("click",async()=>{
+    const withFichas=!!entry.hasFichasFolder;
+    setDriveModalBusy(true,"Preparando la descarga…");
+    try{
+      const result=await performDriveDownload(entry,local,{
+        includeFichas:withFichas,expectedEntry:entry,expectedLocalHash:localHash,
+        onProgress:m=>setDriveModalBusy(true,m)});
+      driveDownloadSuccess(result);
+    }catch(err){
+      if(err.code==="DRIVE_CHANGED"&&err.freshEntry){
+        await openDriveConflictModal(local,err.freshEntry,{includeFichas:withFichas,
+          notice:"Drive cambió otra vez mientras se decidía. No se subió nada; revisa la nueva fecha y decide de nuevo."});
+      }else driveModalError(err,"No se pudo bajar el proyecto de Drive.");
+    }
+  });
+  $("#drive-conflict-local-copy").addEventListener("click",async()=>{
+    setDriveModalBusy(true,"Guardando copia local…");
+    try{
+      const copy=clone(local);
+      copy.id=uid();
+      copy.name=local.name+" (copia local "+driveCopySuffix()+")";
+      copy.createdAt=copy.updatedAt=Date.now();
+      copy.specialties.forEach(sp=>normalizeDeteccion(sp));
+      state.projects.push(copy);
+      await idbPut("projects",clone(copy));
+      closeModal(); render();
+      toast("Copia local guardada como «"+copy.name+"». Drive no se modificó.");
+    }catch(err){
+      driveModalError(err,"No se pudo guardar la copia local.");
+    }
+  });
+  $("#drive-conflict-overwrite").addEventListener("click",async()=>{
+    const withFichas=includeFichas();
+    /* Consentimiento expreso de un solo uso: solo vale para esta
+       revisión de Drive y esta huella local. Si algo cambia antes
+       de subir, performDriveUpload lo rechaza y se vuelve a este
+       diálogo con la fecha nueva. */
+    const overwriteConsent={localId:local.id,localHash,
+      drive:driveEntryFingerprint(entry),consumed:false};
+    setDriveModalBusy(true,"Preparando la subida…");
+    try{
+      const result=await performDriveUpload(local,entry,{
+        includeFichas:withFichas,keepBoth:false,expectedEntry:entry,
+        expectedLocalHash:localHash,overwriteConsent,
+        onProgress:m=>setDriveModalBusy(true,m)});
+      driveUploadSuccess(result);
+    }catch(err){
+      if(err.code==="DRIVE_CONFLICT"&&err.freshEntry){
+        await openDriveConflictModal(local,err.freshEntry,{includeFichas:withFichas,
+          notice:"Drive cambió otra vez mientras se decidía. No se subió nada; revisa la nueva fecha y decide de nuevo."});
+      }else driveModalError(err,"No se pudo subir el proyecto a Drive.");
+    }
+  });
+}
+function openDriveCheckingModal(title){
+  openModal('<h2>'+esc(title)+'</h2>'+
+  '<p class="sub" id="drive-checking">Comprobando la versión actual en Drive…</p>'+
+  '<div id="drive-modal-status"></div>'+
+  '<div class="actions"><button class="btn ghost" data-action="modal-close">Cancelar</button></div>');
+}
+async function openDriveUploadModal(localId,opts){
+  opts=opts||{};
   const local=state.projects.find(p=>p.id===localId);
   if(!local) return;
   if(!driveConnected()){openDriveConfigNoticeOrConnect();return}
-  await refreshLocalDriveHashes(false);
+  if(driveState.operationBusy){
+    toast("Ya hay una operación de Google Drive en curso. Espera a que termine.",true);
+    return;
+  }
+  const checkToken=++driveState.checkToken;
+  openDriveCheckingModal("Sincronizar proyecto con Google Drive");
+  try{
+    await loadDriveProjects();
+    await refreshLocalDriveHashes(false);
+  }catch(err){
+    if(checkToken!==driveState.checkToken||!$("#drive-checking")) return;
+    driveModalError(err,"No se pudo comprobar la versión actual en Drive.");
+    return;
+  }
+  if(checkToken!==driveState.checkToken||!$("#drive-checking")) return;
   const card=combinedDriveCards().find(c=>c.local&&c.local.id===local.id);
   const entry=card?card.drive:null;
   const sync=driveSyncStatus(local,entry);
-  const nRefs=(local.datasheetRefs||[]).length;
-  const nPdfs=(local.datasheetRefs||[]).filter(r=>{const l=libByRef(r);return l&&l.blob}).length;
+  const localHash=driveState.localHashes[local.id]&&
+    driveState.localHashes[local.id].hash;
+  if(entry&&driveUploadConflictRequired(local,entry,localHash,entry,
+      card&&card.idMismatch)){
+    await openDriveConflictModal(local,entry,{includeFichas:opts.includeFichas});
+    return;
+  }
   const primaryLabel=!entry?"☁ Sincronizar con Drive":
     sync&&sync.key==="equal"?"☁ Sincronizar con Drive igualmente":"☁ Sobrescribir en Drive";
   openModal('<h2>Sincronizar proyecto con Google Drive</h2>'+
@@ -5791,10 +6328,7 @@ async function openDriveUploadModal(localId){
   esc(entry?entry.folderName:driveFolderName(local.name))+'</b> en la cuenta conectada. '+
   esc(driveConflictText(local,entry,card&&card.idMismatch))+'</p>'+
   driveCompareHTML(local,entry)+
-  '<label class="check-row"><input type="checkbox" id="drive-include-fichas" '+(nRefs?"":"disabled")+' />'+
-  '<span>Incluir fichas técnicas <span class="hint">('+nRefs+' en el proyecto, '+nPdfs+
-  ' con PDF local; se guardan en subcarpetas por especialidad'+
-  (entry&&entry.hasFichasFolder?'; si no se marca, las fichas que ya están en Drive quedan como están':"")+')</span></span></label>'+
+  driveFichasCheckboxHTML(local,entry,!!opts.includeFichas,false)+
   '<div id="drive-modal-status" style="margin-top:10px"></div>'+
   '<div class="actions"><button class="btn ghost" data-action="modal-close">Cancelar</button>'+
   (entry&&!(sync&&sync.key==="equal")
@@ -5805,76 +6339,90 @@ async function openDriveUploadModal(localId){
     setDriveModalBusy(true,"Preparando la subida…");
     try{
       const result=await performDriveUpload(local,entry,{includeFichas,keepBoth,
+        expectedEntry:entry,expectedLocalHash:localHash,
         onProgress:m=>setDriveModalBusy(true,m)});
-      closeModal(); render();
-      toast("Proyecto guardado en Drive: "+DRIVE_ROOT_FOLDER+" / "+DRIVE_INST_FOLDER+" / "+
-        result.folderName+" / "+result.fileName+
-        (result.fichas?". Fichas: "+result.fichas.pdfs+" PDF(s) por especialidad.":".")+
-        (result.preservedCopy?" La versión anterior quedó en «"+result.preservedCopy+"».":""));
+      driveUploadSuccess(result);
     }catch(err){
-      console.error(err);
-      setDriveModalBusy(false,"");
-      const status=$("#drive-modal-status");
-      if(status) status.innerHTML='<div class="alert bad">'+esc(tr(err.message||"No se pudo subir el proyecto a Drive."))+'</div>';
-      if(!driveConnected()){closeModal();render()}
+      if(err.code==="DRIVE_CONFLICT"&&err.freshEntry){
+        await openDriveConflictModal(local,err.freshEntry,{includeFichas,
+          notice:"Drive cambió otra vez mientras se decidía. No se subió nada; revisa la nueva fecha y decide de nuevo."});
+      }else driveModalError(err,"No se pudo subir el proyecto a Drive.");
     }
   };
   $("#drive-confirm").addEventListener("click",()=>run(false));
   const keep=$("#drive-keep-both");
   if(keep) keep.addEventListener("click",()=>run(true));
 }
-async function openDriveDownloadModal(folderId){
-  const entry=driveState.projects.find(e=>e.folderId===folderId);
-  if(!entry) return;
+async function openDriveDownloadModal(folderId,opts){
+  opts=opts||{};
   if(!driveConnected()){openDriveConfigNoticeOrConnect();return}
-  if(entry.parseError){toast(entry.parseError,true);return}
-  await refreshLocalDriveHashes(false);
+  if(driveState.operationBusy){
+    toast("Ya hay una operación de Google Drive en curso. Espera a que termine.",true);
+    return;
+  }
+  const checkToken=++driveState.checkToken;
+  openDriveCheckingModal("Bajar proyecto de Google Drive");
+  try{
+    await loadDriveProjects();
+    await refreshLocalDriveHashes(false);
+  }catch(err){
+    if(checkToken!==driveState.checkToken||!$("#drive-checking")) return;
+    driveModalError(err,"No se pudo comprobar la versión actual en Drive.");
+    return;
+  }
+  if(checkToken!==driveState.checkToken||!$("#drive-checking")) return;
+  const entry=driveState.projects.find(e=>e.folderId===folderId);
+  if(!entry){
+    driveModalError(new Error("No se encontró la carpeta o archivo en Drive. Puede haber sido borrado, o no haber sido creado por esta plataforma (con el permiso mínimo solo se ven los archivos que ella crea). Actualiza la lista."),
+      "No se pudo bajar el proyecto de Drive.");
+    return;
+  }
+  if(entry.parseError){closeModal();toast(entry.parseError,true);render();return}
   const card=combinedDriveCards().find(c=>c.drive&&c.drive.folderId===folderId);
   const local=card?card.local:null;
   const sync=driveSyncStatus(local,entry);
+  const localHash=local&&driveState.localHashes[local.id]&&
+    driveState.localHashes[local.id].hash;
   const primaryLabel=!local?"⬇ Bajar a local":
-    sync&&sync.key==="equal"?"⬇ Actualizar local igualmente":"⬇ Sobrescribir local";
+    sync&&sync.key==="equal"?"⬇ Actualizar local igualmente":
+    "⬇ Sí, sobrescribir la versión local del "+fmtDateTime(local.updatedAt);
   const warning=!local
     ?"Se creará el proyecto en este navegador con el contenido guardado en Drive. La copia de Drive no se modifica."
     :card.idMismatch
     ?"El proyecto local tiene el mismo nombre, pero un ID distinto al guardado en el .moon de Drive. Sobrescribir reemplaza el contenido local con el de Drive; conservar ambos duplica primero el local actual con sufijo de fecha."
     :sync&&sync.key==="equal"
     ?"Ambas versiones tienen la misma huella de contenido: ya están sincronizadas. Bajar de nuevo solo reescribe el mismo proyecto (útil para recuperar las fichas de Drive)."
+    :sync&&sync.key==="conflict"
+    ?"Atención: ambas versiones cambiaron desde la última sincronización conocida. Sobrescribir la local puede perder cambios de este equipo; conservar ambos duplica primero el local actual con sufijo de fecha."
     :sync&&sync.key==="local-newer"
     ?"Atención: la versión local es más reciente que la de Drive y su contenido difiere. Sobrescribirla puede perder cambios locales; conservar ambos duplica primero el local actual con sufijo de fecha."
     :sync&&sync.key==="drive-newer"
     ?"La versión de Drive es más reciente y difiere de la local. Sobrescribir actualiza el proyecto local; conservar ambos duplica primero el local actual con sufijo de fecha."
     :"Las versiones difieren y no se puede saber cuál es la buena solo por la fecha. Revisa ambas antes de sobrescribir; conservar ambos duplica primero el local actual con sufijo de fecha.";
   openModal('<h2>Bajar proyecto de Google Drive</h2>'+
+  (opts.notice?'<div class="alert warn">'+esc(opts.notice)+'</div>':"")+
   '<p class="sub">Origen: <b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / '+
   esc(entry.folderName)+'</b>. '+esc(warning)+'</p>'+
   driveCompareHTML(local,entry)+
-  '<label class="check-row"><input type="checkbox" id="drive-include-fichas" '+
-  (entry.hasFichasFolder?"checked":"disabled")+' />'+
-  '<span>Incluir fichas técnicas de Drive <span class="hint">('+
-  (entry.hasFichasFolder?"los PDFs se restauran en la biblioteca local, clasificados por especialidad"
-                         :"esta carpeta de Drive no tiene subcarpeta de fichas")+')</span></span></label>'+
+  driveFichasCheckboxHTML(local,entry,entry.hasFichasFolder,true)+
   '<div id="drive-modal-status" style="margin-top:10px"></div>'+
   '<div class="actions"><button class="btn ghost" data-action="modal-close">Cancelar</button>'+
   (local&&!(sync&&sync.key==="equal")
     ?'<button class="btn" id="drive-keep-both" title="Duplica primero el proyecto local actual con sufijo de fecha y después baja la versión de Drive">Conservar ambos</button>':"")+
-  '<button class="btn primary" id="drive-confirm">'+primaryLabel+'</button></div>');
+  '<button class="btn primary" id="drive-confirm">'+esc(primaryLabel)+'</button></div>');
   const run=async keepBoth=>{
     const includeFichas=!!($("#drive-include-fichas")&&$("#drive-include-fichas").checked);
     setDriveModalBusy(true,"Preparando la descarga…");
     try{
       const result=await performDriveDownload(entry,local,{includeFichas,keepBoth,
+        expectedEntry:entry,expectedLocalHash:localHash,
         onProgress:m=>setDriveModalBusy(true,m)});
-      closeModal(); render();
-      toast("Proyecto «"+result.project.name+"» actualizado en este navegador desde Drive"+
-        (result.fichas?" con "+result.fichas+" ficha(s) PDF restaurada(s)":'')+"."+
-        (result.preservedCopy?" La versión local anterior quedó como «"+result.preservedCopy+"».":""));
+      driveDownloadSuccess(result);
     }catch(err){
-      console.error(err);
-      setDriveModalBusy(false,"");
-      const status=$("#drive-modal-status");
-      if(status) status.innerHTML='<div class="alert bad">'+esc(tr(err.message||"No se pudo bajar el proyecto de Drive."))+'</div>';
-      if(!driveConnected()){closeModal();render()}
+      if(err.code==="DRIVE_CHANGED"&&err.freshEntry){
+        await openDriveDownloadModal(err.freshEntry.folderId,{
+          notice:"Drive cambió otra vez mientras se decidía. No se bajó nada; revisa la nueva fecha y decide de nuevo."});
+      }else driveModalError(err,"No se pudo bajar el proyecto de Drive.");
     }
   };
   $("#drive-confirm").addEventListener("click",()=>run(false));
@@ -5885,7 +6433,7 @@ function openDriveConfigNoticeOrConnect(){
   if(driveClientIdProblem()){openDriveConfigNotice();return}
   openModal('<h2>Google Drive</h2><p class="sub">Para subir o bajar proyectos, primero inicia sesión '+
   'con la cuenta de Google donde se guardarán. Se pedirá solo el permiso mínimo <b>drive.file</b> y se usará la carpeta '+
-  '<b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+'</b> de esa cuenta. Nada se sincroniza automáticamente.</p>'+
+  '<b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+'</b> de esa cuenta. El contenido no se sube ni se baja automáticamente.</p>'+
   '<div class="actions"><button class="btn ghost" data-action="modal-close">Cancelar</button>'+
   '<button class="btn primary" id="drive-connect-now">Conectar Google Drive</button></div>');
   $("#drive-connect-now").addEventListener("click",async()=>{
@@ -6387,8 +6935,10 @@ document.addEventListener("click",async e=>{
         "Los proyectos y fichas no se tocan.","Sí, restablecer",async()=>{
           const theme=state.config.theme, themeChosen=state.config.themeChosen;
           const googleDriveClientId=state.config.googleDriveClientId;
+          const driveSyncBases=state.config.driveSyncBases;
           state.config=defaultConfig(); state.config.theme=theme; state.config.themeChosen=themeChosen;
           state.config.googleDriveClientId=googleDriveClientId;
+          state.config.driveSyncBases=driveSyncBases||{};
           autosave(); render(); toast("Configuración restablecida.");
         }); break;
     case "storage-persist":{
@@ -6916,6 +7466,267 @@ $("#file-import").addEventListener("change",async e=>{
   catch(err){console.error(err);toast(err.message||"No se pudo importar el archivo.",true)}
 });
 
+/* ---------------- fondo vectorial con rastro del mouse ----------------
+   La malla low-poly se genera en código (sin imagen) con la misma
+   geometría en los cuatro temas y colores adaptados a cada uno.
+   Al mover el mouse, las aristas cercanas al camino se iluminan y
+   se apagan gradualmente, como un rastro sobre la malla. La base se
+   dibuja una sola vez en un canvas fuera de pantalla; cada frame
+   solo repinta la base y las aristas activas. Sin animación si el
+   sistema pide movimiento reducido. */
+(function initVectorBackground(){
+  const canvas=document.getElementById("moonlight-vector-bg");
+  if(!canvas||!canvas.getContext) return;
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx) return;
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  /* Paradas verticales [y, color izquierdo, color derecho]. */
+  const PALETTES={
+    moonlight:{
+      stops:[[0,[124,64,107],[193,130,171]],[.28,[107,65,98],[156,107,142]],
+        [.52,[77,56,83],[114,84,114]],[.74,[46,46,64],[69,59,81]],
+        [1,[34,49,53],[43,56,59]]],
+      edge:"rgba(248,227,240,.13)",veil:["rgba(70,42,60,.10)","rgba(28,34,38,.30)"],
+      glow:[[255,205,232],[238,168,211],[151,224,214]],glowAlpha:.95},
+    dark:{
+      stops:[[0,[19,29,54],[30,50,85]],[.35,[14,23,44],[23,40,69]],
+        [.65,[11,18,34],[18,32,55]],[1,[8,21,31],[14,36,46]]],
+      edge:"rgba(143,184,232,.11)",veil:["rgba(20,34,66,.08)","rgba(4,10,20,.22)"],
+      glow:[[151,205,255],[99,168,221],[67,198,184]],glowAlpha:.9},
+    muse:{
+      stops:[[0,[55,44,40],[74,55,48]],[.4,[43,39,36],[57,49,44]],
+        [.75,[32,31,29],[44,40,37]],[1,[25,28,27],[35,39,37]]],
+      edge:"rgba(237,190,164,.10)",veil:["rgba(74,48,38,.08)","rgba(12,12,11,.20)"],
+      glow:[[255,205,177],[237,161,132],[111,194,180]],glowAlpha:.9},
+    light:{
+      stops:[[0,[239,242,248],[227,234,245]],[.35,[233,238,246],[219,229,241]],
+        [.7,[227,233,241],[209,221,234]],[1,[219,232,231],[203,223,220]]],
+      edge:"rgba(70,100,140,.14)",veil:["rgba(255,255,255,.20)","rgba(220,232,238,.10)"],
+      glow:[[96,150,205],[64,128,190],[23,135,122]],glowAlpha:.55}
+  };
+  let width=0,height=0,dpr=1,points=[],triangles=[],edges=[],buckets=new Map();
+  let baseCanvas=null,activeEdges=new Map(),rafId=0,lastPointer=null,resizeTimer=0;
+  const BUCKET=96, TRAIL_RADIUS=92;
+  function palette(){
+    return PALETTES[document.documentElement.dataset.theme]||PALETTES.moonlight;
+  }
+  function seededRandom(seed){
+    let a=seed>>>0;
+    return function(){
+      a|=0; a=a+0x6D2B79F5|0;
+      let t=Math.imul(a^a>>>15,1|a);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const mixColor=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
+  function colorAt(pal,x,y,shade){
+    const stops=pal.stops;
+    let i=0;
+    while(i<stops.length-2&&y>stops[i+1][0]) i++;
+    const a=stops[i],b=stops[i+1];
+    const t=Math.max(0,Math.min(1,(y-a[0])/Math.max(.0001,b[0]-a[0])));
+    const left=mixColor(a[1],b[1],t),right=mixColor(a[2],b[2],t);
+    const c=mixColor(left,right,Math.max(0,Math.min(1,x)));
+    const f=1+shade;
+    return "rgb("+c.map(v=>Math.max(0,Math.min(255,Math.round(v*f)))).join(",")+")";
+  }
+  function glowColor(pal,y,alpha){
+    const stops=pal.glow;
+    const c=y<.5?mixColor(stops[0],stops[1],y*2):mixColor(stops[1],stops[2],(y-.5)*2);
+    return "rgba("+c.map(v=>Math.round(v)).join(",")+","+alpha.toFixed(3)+")";
+  }
+  function buildGeometry(){
+    const rand=seededRandom(20261217);
+    const cols=Math.max(5,Math.min(17,Math.round(width/118)));
+    const rows=Math.max(6,Math.min(12,Math.round(height/108)));
+    const cellW=width/cols,cellH=height/rows;
+    points=[];
+    for(let r=0;r<=rows;r++){
+      for(let c=0;c<=cols;c++){
+        const edgeX=c===0||c===cols,edgeY=r===0||r===rows;
+        points.push({
+          x:c*cellW+(edgeX?0:(rand()-.5)*cellW*.64),
+          y:r*cellH+(edgeY?0:(rand()-.5)*cellH*.60)
+        });
+      }
+    }
+    const at=(c,r)=>r*(cols+1)+c;
+    triangles=[]; edges=[]; buckets=new Map();
+    const edgeByKey=new Map();
+    function addEdge(a,b){
+      const key=a<b?a+"-"+b:b+"-"+a;
+      if(edgeByKey.has(key)) return edgeByKey.get(key);
+      const pa=points[a],pb=points[b];
+      const edge={a,b,mx:(pa.x+pb.x)/2,my:(pa.y+pb.y)/2};
+      edgeByKey.set(key,edge); edges.push(edge);
+      const bk=Math.floor(edge.mx/BUCKET)+","+Math.floor(edge.my/BUCKET);
+      if(!buckets.has(bk)) buckets.set(bk,[]);
+      buckets.get(bk).push(edge);
+      return edge;
+    }
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const tl=at(c,r),tr=at(c+1,r),bl=at(c,r+1),br=at(c+1,r+1);
+        const tris=((c+r)%2===0)?[[tl,tr,bl],[tr,br,bl]]:[[tl,tr,br],[tl,br,bl]];
+        tris.forEach(tri=>{
+          triangles.push({pts:tri,shade:(rand()-.5)*.16});
+          addEdge(tri[0],tri[1]); addEdge(tri[1],tri[2]); addEdge(tri[2],tri[0]);
+        });
+      }
+    }
+  }
+  function drawBase(){
+    const pal=palette();
+    baseCanvas=document.createElement("canvas");
+    baseCanvas.width=Math.max(1,Math.round(width*dpr));
+    baseCanvas.height=Math.max(1,Math.round(height*dpr));
+    const bctx=baseCanvas.getContext("2d",{alpha:false});
+    bctx.setTransform(dpr,0,0,dpr,0,0);
+    bctx.fillStyle=colorAt(pal,.5,.5,0);
+    bctx.fillRect(0,0,width,height);
+    triangles.forEach(tri=>{
+      const pts=tri.pts.map(i=>points[i]);
+      const cx=(pts[0].x+pts[1].x+pts[2].x)/3/width;
+      const cy=(pts[0].y+pts[1].y+pts[2].y)/3/height;
+      bctx.beginPath();
+      bctx.moveTo(pts[0].x,pts[0].y);
+      bctx.lineTo(pts[1].x,pts[1].y);
+      bctx.lineTo(pts[2].x,pts[2].y);
+      bctx.closePath();
+      bctx.fillStyle=colorAt(pal,cx,cy,tri.shade);
+      bctx.fill();
+      bctx.strokeStyle=pal.edge;
+      bctx.lineWidth=1;
+      bctx.stroke();
+    });
+    const veil=bctx.createLinearGradient(0,0,0,height);
+    veil.addColorStop(0,pal.veil[0]);
+    veil.addColorStop(1,pal.veil[1]);
+    bctx.fillStyle=veil;
+    bctx.fillRect(0,0,width,height);
+  }
+  function paint(now){
+    if(!baseCanvas) return;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.drawImage(baseCanvas,0,0);
+    if(!activeEdges.size) return;
+    const pal=palette();
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.lineCap="round";
+    activeEdges.forEach((state,edge)=>{
+      const age=now-state.updated;
+      const alpha=state.value*Math.max(0,1-age/950)*pal.glowAlpha;
+      if(alpha<=.012){activeEdges.delete(edge);return}
+      const a=points[edge.a],b=points[edge.b];
+      const y=edge.my/height;
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=glowColor(pal,y,alpha*.20);
+      ctx.lineWidth=3.4;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+      ctx.strokeStyle=glowColor(pal,y,alpha*.88);
+      ctx.lineWidth=1.35;
+      ctx.stroke();
+    });
+  }
+  function frame(now){
+    rafId=0;
+    paint(now||performance.now());
+    if(activeEdges.size&&!reducedMotion.matches&&
+       document.visibilityState==="visible")
+      rafId=requestAnimationFrame(frame);
+  }
+  function ensureFrame(){
+    if(!rafId&&!reducedMotion.matches)
+      rafId=requestAnimationFrame(frame);
+  }
+  function activateAt(x,y,now){
+    const minBx=Math.floor((x-TRAIL_RADIUS)/BUCKET),
+          maxBx=Math.floor((x+TRAIL_RADIUS)/BUCKET),
+          minBy=Math.floor((y-TRAIL_RADIUS)/BUCKET),
+          maxBy=Math.floor((y+TRAIL_RADIUS)/BUCKET);
+    for(let bx=minBx;bx<=maxBx;bx++){
+      for(let by=minBy;by<=maxBy;by++){
+        const list=buckets.get(bx+","+by);
+        if(!list) continue;
+        for(const edge of list){
+          const dx=edge.mx-x,dy=edge.my-y;
+          const dist=Math.sqrt(dx*dx+dy*dy);
+          if(dist>TRAIL_RADIUS) continue;
+          const intensity=Math.pow(1-dist/TRAIL_RADIUS,1.55);
+          if(intensity<=.02) continue;
+          const prev=activeEdges.get(edge);
+          const prevValue=prev?prev.value*Math.max(0,1-(now-prev.updated)/950):0;
+          if(intensity>=prevValue)
+            activeEdges.set(edge,{value:intensity,updated:now});
+        }
+      }
+    }
+  }
+  function resize(){
+    width=Math.max(1,window.innerWidth);
+    height=Math.max(1,window.innerHeight);
+    dpr=Math.min(window.devicePixelRatio||1,1.75);
+    canvas.width=Math.round(width*dpr);
+    canvas.height=Math.round(height*dpr);
+    buildGeometry();
+    drawBase();
+    activeEdges.clear();
+    lastPointer=null;
+    paint(performance.now());
+  }
+  window.addEventListener("pointermove",e=>{
+    if(reducedMotion.matches||document.visibilityState!=="visible") return;
+    if(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen") return;
+    const now=performance.now();
+    const x=e.clientX,y=e.clientY;
+    if(lastPointer){
+      const dx=x-lastPointer.x,dy=y-lastPointer.y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<2) return;
+      const steps=Math.max(1,Math.min(48,Math.ceil(dist/7)));
+      for(let i=1;i<=steps;i++)
+        activateAt(lastPointer.x+dx*i/steps,lastPointer.y+dy*i/steps,now);
+    }else{
+      activateAt(x,y,now);
+    }
+    lastPointer={x,y};
+    ensureFrame();
+  },{passive:true});
+  document.addEventListener("pointerleave",()=>{lastPointer=null});
+  window.addEventListener("blur",()=>{lastPointer=null});
+  window.addEventListener("resize",()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(resize,120);
+  },{passive:true});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="hidden"){
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId=0; activeEdges.clear(); lastPointer=null;
+    }else{
+      paint(performance.now());
+    }
+  });
+  const onReducedChange=()=>{
+    activeEdges.clear(); lastPointer=null;
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId=0;
+    paint(performance.now());
+  };
+  if(reducedMotion.addEventListener) reducedMotion.addEventListener("change",onReducedChange);
+  else if(reducedMotion.addListener) reducedMotion.addListener(onReducedChange);
+  new MutationObserver(()=>{
+    activeEdges.clear(); lastPointer=null;
+    drawBase();
+    paint(performance.now());
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  resize();
+})();
+
 /* Barra y pie originales en español, para restaurarlos al volver a ES. */
 window.__staticES={topbar:document.querySelector(".topbar").outerHTML,
   footer:document.querySelector("footer.foot").outerHTML};
@@ -6973,6 +7784,8 @@ if(LANG==="en"){applyI18n(document.querySelector(".topbar"));
     if(typeof state.config.googleDriveClientId!=="string"||
        /^GOCSPX-/i.test(state.config.googleDriveClientId.trim()))
       state.config.googleDriveClientId="";
+    if(!state.config.driveSyncBases||typeof state.config.driveSyncBases!=="object"||
+       Array.isArray(state.config.driveSyncBases)) state.config.driveSyncBases={};
     state.config.loopCatalogSeeded=true;
     await idbPut("config",Object.assign({id:"main"},clone(state.config)));
     if(!["moonlight","dark","muse","light"].includes(state.config.theme)) state.config.theme="moonlight";
