@@ -4143,6 +4143,9 @@ function render(){
   if(state.view==="dashboard") renderDashboard();
   else if(state.view==="config") renderConfig();
   else renderProject();
+  /* Vista actual en <html>: el fondo vectorial la observa para atenuar
+     la iluminación del rastro cuando hay un proyecto abierto. */
+  document.documentElement.dataset.view=state.view;
   /* «Descargar proyecto» fijo en la barra superior: siempre accesible
      dentro de un proyecto, en cualquier especialidad o pestaña. */
   const dl=$("#btn-download-project");
@@ -7470,10 +7473,14 @@ $("#file-import").addEventListener("change",async e=>{
    La malla low-poly se genera en código (sin imagen) con la misma
    geometría en los cuatro temas y colores adaptados a cada uno.
    Al mover el mouse, las aristas cercanas al camino se iluminan y
-   se apagan gradualmente, como un rastro sobre la malla. La base se
-   dibuja una sola vez en un canvas fuera de pantalla; cada frame
-   solo repinta la base y las aristas activas. Sin animación si el
-   sistema pide movimiento reducido. */
+   se apagan gradualmente, como un rastro sobre la malla. En el
+   dashboard la iluminación va a intensidad completa; con un
+   proyecto abierto baja a un nivel demasiado tenue (sin apagarse)
+   para no distraer del trabajo, con transición suave al abrir o
+   cerrar el proyecto, en los cuatro temas. La base se dibuja una
+   sola vez en un canvas fuera de pantalla; cada frame solo repinta
+   la base y las aristas activas. Sin animación si el sistema pide
+   movimiento reducido. */
 (function initVectorBackground(){
   const canvas=document.getElementById("moonlight-vector-bg");
   if(!canvas||!canvas.getContext) return;
@@ -7507,6 +7514,27 @@ $("#file-import").addEventListener("change",async e=>{
   let width=0,height=0,dpr=1,points=[],triangles=[],edges=[],buckets=new Map();
   let baseCanvas=null,activeEdges=new Map(),rafId=0,lastPointer=null,resizeTimer=0;
   const BUCKET=96, TRAIL_RADIUS=92;
+  /* Intensidad de la iluminación del rastro: 1 en el dashboard y
+     PROJECT_GLOW_LEVEL (muy tenue, sin apagarse) con un proyecto
+     abierto. glowFrom/glowTo/glowStart animan el cambio de nivel. */
+  const PROJECT_GLOW_LEVEL=.12, GLOW_TRANSITION_MS=650;
+  let glowFrom=1,glowTo=1,glowStart=0;
+  function glowLevel(now){
+    const t=Math.max(0,Math.min(1,(now-glowStart)/GLOW_TRANSITION_MS));
+    const eased=t*t*(3-2*t);
+    return glowFrom+(glowTo-glowFrom)*eased;
+  }
+  function syncGlowLevel(){
+    const now=performance.now();
+    const target=document.documentElement.dataset.view==="project"
+      ?PROJECT_GLOW_LEVEL:1;
+    if(target===glowTo) return;
+    if(reducedMotion.matches){glowFrom=glowTo=target;glowStart=now;return}
+    glowFrom=glowLevel(now);
+    glowTo=target;
+    glowStart=now;
+    ensureFrame();
+  }
   function palette(){
     return PALETTES[document.documentElement.dataset.theme]||PALETTES.moonlight;
   }
@@ -7613,11 +7641,12 @@ $("#file-import").addEventListener("change",async e=>{
     ctx.drawImage(baseCanvas,0,0);
     if(!activeEdges.size) return;
     const pal=palette();
+    const level=glowLevel(now);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.lineCap="round";
     activeEdges.forEach((state,edge)=>{
       const age=now-state.updated;
-      const alpha=state.value*Math.max(0,1-age/950)*pal.glowAlpha;
+      const alpha=state.value*Math.max(0,1-age/950)*pal.glowAlpha*level;
       if(alpha<=.012){activeEdges.delete(edge);return}
       const a=points[edge.a],b=points[edge.b];
       const y=edge.my/height;
@@ -7635,9 +7664,12 @@ $("#file-import").addEventListener("change",async e=>{
   }
   function frame(now){
     rafId=0;
-    paint(now||performance.now());
-    if(activeEdges.size&&!reducedMotion.matches&&
-       document.visibilityState==="visible")
+    now=now||performance.now();
+    paint(now);
+    /* Seguir animando mientras haya rastro o la intensidad del
+       brillo esté en transición entre dashboard y proyecto. */
+    if((activeEdges.size||now-glowStart<GLOW_TRANSITION_MS)&&
+       !reducedMotion.matches&&document.visibilityState==="visible")
       rafId=requestAnimationFrame(frame);
   }
   function ensureFrame(){
@@ -7724,6 +7756,11 @@ $("#file-import").addEventListener("change",async e=>{
     drawBase();
     paint(performance.now());
   }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  /* Abrir/cerrar un proyecto cambia data-view (lo pone render()):
+     la intensidad del rastro transiciona sin limpiar las aristas. */
+  new MutationObserver(syncGlowLevel)
+    .observe(document.documentElement,{attributes:true,attributeFilter:["data-view"]});
+  syncGlowLevel();
   resize();
 })();
 
