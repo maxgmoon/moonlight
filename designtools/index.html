@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
-<title>Moonlight — Design tools</title>
+<title>Moonlight — Design Platform</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -467,8 +467,8 @@ details.help p{margin:6px 0}
 <header class="topbar">
   <div class="moon-wrap"><img src="https://img.icons8.com/color/96/moon-satellite.png" alt="" onerror="this.style.display='none'" /></div>
   <div class="brand">
-    <div class="t">Plataforma de Diseño</div>
-    <div class="s" id="brand-sub">Moonlight · Ingeniería de instalaciones especiales</div>
+    <div class="t">Moonlight · Design Platform</div>
+    <div class="s" id="brand-sub">Ingeniería de instalaciones especiales</div>
   </div>
   <div class="spacer"></div>
   <div class="save-state" id="save-state"><span class="dot"></span><span class="lbl">Guardado local</span></div>
@@ -481,7 +481,7 @@ details.help p{margin:6px 0}
 </header>
 <main class="wrap" id="app"><p style="color:var(--muted)">Cargando plataforma…</p></main>
 <footer class="foot">
-  Moonlight · Plataforma de Diseño. Los cálculos siguen métodos genéricos de la industria:
+  Moonlight · Design Platform. Los cálculos siguen métodos genéricos de la industria:
   caída de tensión punto a punto 24&nbsp;VDC, pérdidas de cable en voceo distribuido, baterías NFPA&nbsp;72 por equipo
   y ocupación de canalizaciones Tabla&nbsp;4 NOM/NEC. Verificar siempre contra la ficha técnica del fabricante
   y la normativa vigente del proyecto.
@@ -495,7 +495,7 @@ details.help p{margin:6px 0}
 <script>
 "use strict";
 /* ================================================================
-   Plataforma de Diseño — Moonlight (app estática local-first)
+   Moonlight · Design Platform (app estática local-first)
    Datos en IndexedDB del navegador. Sin servidor propio.
    ================================================================ */
 const $=s=>document.querySelector(s);
@@ -519,8 +519,8 @@ const safeUrl=u=>{const t=String(u||"").trim();return /^https?:\/\//i.test(t)?t:
    textarea) no se tocan; en títulos solo se aplican frases largas de
    interfaz o coincidencias exactas de nombres por defecto. */
 const I18N_EXACT={
-"Plataforma de Diseño":"Design Platform",
-"Moonlight · Ingeniería de instalaciones especiales":"Moonlight · Special systems engineering",
+"Moonlight · Design Platform":"Moonlight · Design Platform",
+"Ingeniería de instalaciones especiales":"Special installations engineering",
 "Guardado local":"Saved locally",
 "Guardando…":"Saving…",
 "Sin almacenamiento local":"No local storage",
@@ -534,7 +534,7 @@ const I18N_EXACT={
 "● Obscuro":"● Dark",
 "☀ Claro":"☀ Light",
 "Cargando plataforma…":"Loading platform…",
-"Moonlight · Plataforma de Diseño. Los cálculos siguen métodos genéricos de la industria:":"Moonlight · Design Platform. Calculations follow generic industry methods:",
+"Moonlight · Design Platform. Los cálculos siguen métodos genéricos de la industria:":"Moonlight · Design Platform. Calculations follow generic industry methods:",
 "caída de tensión punto a punto 24 VDC, pérdidas de cable en voceo distribuido, baterías NFPA 72 por equipo":"point-to-point 24 VDC voltage drop, cable losses in distributed voice evacuation, NFPA 72 batteries per device",
 "y ocupación de canalizaciones Tabla 4 NOM/NEC. Verificar siempre contra la ficha técnica del fabricante":"and Table 4 NOM/NEC raceway fill. Always verify against the manufacturer's datasheet",
 "y la normativa vigente del proyecto.":"and the project's current regulations.",
@@ -2779,7 +2779,7 @@ function renderDashboard(){
     h+='<div class="grid projects">'+list.map(driveCardHTML).join("")+'</div>';
   }
   $("#app").innerHTML=h;
-  $("#brand-sub").textContent="Moonlight · Ingeniería de instalaciones especiales";
+  $("#brand-sub").textContent="Ingeniería de instalaciones especiales";
   ensureLocalDriveHashes();
 }
 
@@ -7206,8 +7206,8 @@ async function compileFichas(p,onlySpecIdx){
     };
     /* Portada */
     let page=out.addPage([W,H]), y=H-150;
-    page.drawText("MOONLIGHT",{x:M,y,size:13,font:bold,color:copper}); y-=16;
-    page.drawText(clean(tr("Plataforma de Diseño")),{x:M,y,size:11,font,color:gray}); y-=64;
+    page.drawText("MOONLIGHT - DESIGN PLATFORM",{x:M,y,size:13,font:bold,color:copper}); y-=16;
+    page.drawText(clean(tr("Ingeniería de instalaciones especiales")),{x:M,y,size:11,font,color:gray}); y-=64;
     wrap(soloUna?tr("Fichas técnicas")+" - "+tr(grupos[0].name):tr("Compilado de fichas técnicas por especialidad"),
       bold,28,W-2*M).forEach(l=>{page.drawText(l,{x:M,y,size:28,font:bold,color:dark});y-=36});
     y-=12;
