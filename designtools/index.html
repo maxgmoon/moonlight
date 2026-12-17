@@ -72,18 +72,21 @@ html[data-theme="light"]{
 html[data-theme="muse"]{
   --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --radius:12px; --radius-s:8px;
-  --bg:#191817; --bg2:#1c1b19; --panel:rgba(35,34,32,.92); --panel2:rgba(42,41,38,.85);
-  --panel-solid:#262523; --line:rgba(235,225,210,.11); --line2:rgba(235,225,210,.22);
-  --text:#f5f1ea; --muted:#b8b0a4; --faint:#8a8378;
-  --copper:#d97757; --copper2:#eda184; --copper-dim:rgba(217,119,87,.14);
+  /* Obscuro neutro: grises fríos sin tonalidades café/doradas,
+     con acento blanco (también el rastro del fondo vectorial). */
+  --bg:#131417; --bg2:#17181c; --panel:rgba(30,31,36,.92); --panel2:rgba(39,40,46,.85);
+  --panel-solid:#1f2025; --line:rgba(232,236,244,.11); --line2:rgba(232,236,244,.22);
+  --text:#f2f3f6; --muted:#b4b9c3; --faint:#868d9a;
+  --copper:#e8ebf0; --copper2:#ffffff; --copper-dim:rgba(232,235,240,.13);
   --blue:#93b8d8; --teal:#6fc2b4; --green:#7fc98f; --green-bg:rgba(127,201,143,.13);
   --red:#e06c5f; --red-bg:rgba(224,108,95,.14); --amber:#e0b45c; --amber-bg:rgba(224,180,92,.13);
-  --input:rgba(20,19,18,.65); --shadow:0 14px 36px rgba(0,0,0,.38);
-  --glow:radial-gradient(720px 460px at 84px -60px, rgba(217,119,87,.13), rgba(245,241,234,.04) 45%, transparent 70%);
+  --input:rgba(16,17,20,.65); --shadow:0 14px 36px rgba(0,0,0,.38);
+  --glow:radial-gradient(720px 460px at 84px -60px, rgba(255,255,255,.10), rgba(242,243,246,.03) 45%, transparent 70%);
 }
-html[data-theme="muse"] .btn.primary{background:var(--copper);color:#fff7f2}
+html[data-theme="muse"] .btn.primary{background:var(--copper);color:#17181c}
 html[data-theme="muse"] .btn.primary:hover{filter:brightness(1.08)}
-html[data-theme="muse"] .moon-wrap img{filter:drop-shadow(0 0 12px rgba(237,161,132,.55))}
+html[data-theme="muse"] .moon-wrap img{filter:drop-shadow(0 0 12px rgba(255,255,255,.50))}
+html[data-theme="muse"] .moon-wrap::after{background:radial-gradient(circle,rgba(255,255,255,.26),transparent 65%)}
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -7501,15 +7504,17 @@ $("#file-import").addEventListener("change",async e=>{
       edge:"rgba(143,184,232,.11)",veil:["rgba(20,34,66,.08)","rgba(4,10,20,.22)"],
       glow:[[151,205,255],[99,168,221],[67,198,184]],glowAlpha:.9},
     muse:{
-      stops:[[0,[55,44,40],[74,55,48]],[.4,[43,39,36],[57,49,44]],
-        [.75,[32,31,29],[44,40,37]],[1,[25,28,27],[35,39,37]]],
-      edge:"rgba(237,190,164,.10)",veil:["rgba(74,48,38,.08)","rgba(12,12,11,.20)"],
-      glow:[[255,205,177],[237,161,132],[111,194,180]],glowAlpha:.9},
+      /* Obscuro neutro, sin café/dorado; rastro en blanco. */
+      stops:[[0,[40,42,47],[55,57,64]],[.4,[31,32,37],[43,45,51]],
+        [.75,[23,24,28],[34,35,40]],[1,[18,19,22],[27,28,32]]],
+      edge:"rgba(255,255,255,.10)",veil:["rgba(255,255,255,.05)","rgba(8,9,11,.22)"],
+      glow:[[255,255,255],[250,251,253],[238,240,245]],glowAlpha:.9},
     light:{
       stops:[[0,[239,242,248],[227,234,245]],[.35,[233,238,246],[219,229,241]],
         [.7,[227,233,241],[209,221,234]],[1,[219,232,231],[203,223,220]]],
       edge:"rgba(70,100,140,.14)",veil:["rgba(255,255,255,.20)","rgba(220,232,238,.10)"],
-      glow:[[96,150,205],[64,128,190],[23,135,122]],glowAlpha:.55}
+      /* Rastro en azul profundo sobre el fondo claro. */
+      glow:[[37,99,216],[29,78,216],[30,58,160]],glowAlpha:.62}
   };
   let width=0,height=0,dpr=1,points=[],triangles=[],edges=[],buckets=new Map();
   let baseCanvas=null,activeEdges=new Map(),rafId=0,lastPointer=null,resizeTimer=0;
