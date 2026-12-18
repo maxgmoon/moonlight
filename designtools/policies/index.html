@@ -113,18 +113,34 @@
   <h2 class="part" id="privacidad">Política de privacidad</h2>
 
   <div class="summary">
-    <p>En resumen: esta plataforma funciona en el navegador de cada usuario.
-    Los proyectos se guardan localmente en su propio dispositivo y, solo si el
-    usuario lo decide, en su propia cuenta de Google Drive. El propietario de
-    la plataforma no recibe, no ve y no almacena los datos de ningún usuario.</p>
+    <p>En resumen: el acceso a esta plataforma es restringido a usuarios
+    autorizados que inician sesión con su cuenta de Google. Ya dentro, la
+    plataforma funciona en el navegador de cada usuario: los proyectos se
+    guardan localmente en su propio dispositivo y, solo si el usuario lo
+    decide, en su propia cuenta de Google Drive. El propietario de la
+    plataforma no recibe, no ve y no almacena los proyectos ni los archivos
+    de ningún usuario.</p>
   </div>
 
   <h3>Qué es esta aplicación</h3>
   <p>Moonlight · Design Platform es una herramienta web
   estática para el diseño de instalaciones especiales (detección de humo y
   alarmas, voceo, CCTV, control de acceso, canalizaciones y fichas técnicas,
-  entre otras). No tiene servidor propio ni base de datos central: todo el
-  trabajo ocurre en el navegador del usuario.</p>
+  entre otras). El acceso se controla con inicio de sesión, como se describe
+  en la siguiente sección; ya dentro, todo el trabajo ocurre en el navegador
+  del usuario y no hay una base de datos central de proyectos.</p>
+
+  <h3>Acceso e inicio de sesión</h3>
+  <p>La plataforma solo está disponible para usuarios autorizados. Para
+  entrar, el usuario inicia sesión con su cuenta de Google y su correo se
+  comprueba contra la lista de correos autorizados; ese correo se usa
+  para verificar el acceso, y el nombre y la foto de perfil de esa cuenta
+  se muestran en la esquina superior derecha de la plataforma, donde al
+  hacer clic se ven el nombre, el correo de acceso y el botón para cerrar
+  sesión. La sesión de acceso dura hasta
+  7 días y puede cerrarse en cualquier momento desde ese menú de perfil. Si un correo deja de estar
+  autorizado, el acceso se corta de inmediato, aunque la sesión no haya
+  vencido.</p>
 
   <h3>Datos guardados localmente</h3>
   <p>Los proyectos, el catálogo, la configuración y los archivos PDF de fichas
@@ -141,15 +157,28 @@
   y leer sus proyectos en su propio Google Drive. Esta función es totalmente
   opcional: sin iniciar sesión, la plataforma funciona igual, 100&nbsp;% local.</p>
   <ul>
-    <li>Se solicita únicamente el permiso mínimo <code>drive.file</code> de
+    <li>Se solicita el permiso mínimo <code>drive.file</code> de
     Google. Con ese permiso, la plataforma solo puede ver y gestionar los
     archivos y carpetas que ella misma crea, o que el usuario abre
-    expresamente con ella. No puede leer el resto del Drive del usuario, ni
-    su correo, ni otros datos de su cuenta.</li>
+    expresamente con ella; no puede leer el resto del Drive del usuario.
+    Al conectar se solicita además el correo de la cuenta (identidad
+    mínima) solo para comprobar que coincide con la cuenta de acceso a la
+    plataforma: se sugiere esa misma cuenta y, si el usuario conecta otra,
+    se le avisa y solo se usa si lo confirma. Conectar Drive no es
+    requisito para entrar a la plataforma.</li>
     <li>Los proyectos se guardan en la cuenta del propio usuario, dentro de la
     carpeta <code>Moonlight-DesingTools/INST-ESP</code>, con una carpeta por
     proyecto. Esos archivos ocupan el espacio de su cuenta y están bajo su
     control exclusivo.</li>
+    <li>Solo si el usuario conecta Drive, sus configuraciones de la
+    plataforma (parámetros, tema e idioma) se guardan en
+    <code>Moonlight-DesingTools/configs</code> y sus catálogos de
+    dispositivos, equipos y módulos en
+    <code>Moonlight-DesingTools/catalog</code>, en un archivo por usuario en
+    cada subcarpeta: se sincronizan al iniciar sesión en Drive y se suben al
+    cambiar, con aviso si ambas versiones cambiaron. Sin conectar Drive,
+    configuraciones y catálogos quedan solo en el navegador, igual que los
+    proyectos.</li>
     <li>Mientras el panel de proyectos está abierto, sin ningún proyecto
     abierto y con Drive conectado, la plataforma comprueba cada 10 segundos
     si hay revisiones más recientes para actualizar el estado de cada
@@ -171,7 +200,9 @@
 
   <h3>Qué no recopilamos</h3>
   <ul>
-    <li>No se recopilan datos personales de ningún tipo.</li>
+    <li>Fuera del correo usado para verificar el acceso autorizado y del
+    nombre y la foto de perfil mostrados en la propia plataforma, no se
+    recopilan datos personales.</li>
     <li>No hay rastreo individual, cookies de seguimiento ni publicidad.
     Solo se registran estadísticas anónimas y agregadas de visitas, como se
     describe en la siguiente sección.</li>
@@ -200,6 +231,8 @@
 
   <h3>Control del usuario sobre sus datos</h3>
   <ul>
+    <li><strong>Cerrar la sesión de acceso:</strong> con el botón «Cerrar
+    sesión» de la barra superior de la plataforma.</li>
     <li><strong>Desconectar Drive:</strong> desde la propia plataforma, en
     Configuración, el usuario puede cerrar la sesión de Google Drive; al
     hacerlo, el permiso se revoca y se borra el pase temporal guardado en
@@ -225,8 +258,9 @@
   <h2 class="part" id="condiciones">Condiciones de uso</h2>
 
   <div class="summary">
-    <p>En resumen: es una herramienta gratuita de cálculo que corre en el
-    navegador del usuario, sin servidor ni cuentas propias. Se usa bajo la
+    <p>En resumen: es una herramienta gratuita de cálculo, con acceso
+    restringido a usuarios autorizados, que corre en el navegador del
+    usuario. Se usa bajo la
     responsabilidad de quien la usa, y sus resultados son un apoyo al diseño
     que debe verificar un profesional responsable antes de construir o
     instalar.</p>
@@ -234,9 +268,10 @@
 
   <h3>Naturaleza de la herramienta</h3>
   <p>Moonlight · Design Platform es una herramienta web
-  gratuita de apoyo al diseño de instalaciones especiales. No es un servicio
-  con servidor: no hay cuentas de usuario propias, ni almacenamiento central,
-  ni relación contractual de prestación de servicios entre el propietario de
+  gratuita de apoyo al diseño de instalaciones especiales. El acceso es solo
+  para usuarios autorizados que inician sesión con su cuenta de Google; no
+  hay almacenamiento central de proyectos ni relación contractual de
+  prestación de servicios entre el propietario de
   la plataforma y quien la usa. Todo el cálculo y el guardado de datos
   ocurren en el navegador del usuario o, si este lo decide, en su propia
   cuenta de Google Drive, como se describe en la
@@ -308,18 +343,32 @@
   <h2 class="part" id="privacy">Privacy policy</h2>
 
   <div class="summary">
-    <p>In short: this platform runs in each user's browser.
-    Projects are stored locally on their own device and, only if the
-    user chooses, in their own Google Drive account. The platform
-    owner does not receive, see or store any user's data.</p>
+    <p>In short: access to this platform is restricted to authorized
+    users who sign in with their Google account. Once inside, the platform
+    runs in each user's browser: projects are stored locally on their own
+    device and, only if the user chooses, in their own Google Drive
+    account. The platform owner does not receive, see or store any user's
+    projects or files.</p>
   </div>
 
   <h3>What this application is</h3>
   <p>Moonlight · Design Platform is a static web tool
   for designing special systems (smoke detection and alarms,
   voice evacuation, CCTV, access control, raceways and datasheets,
-  among others). It has no server of its own and no central database: all
-  work happens in the user's browser.</p>
+  among others). Access is controlled by sign-in, as described in the next
+  section; once inside, all work happens in the user's browser and there
+  is no central project database.</p>
+
+  <h3>Access and sign-in</h3>
+  <p>The platform is only available to authorized users. To enter, the user
+  signs in with their Google account and their email is checked against
+  the list of authorized emails; that email is used to verify access, and
+  the name and profile photo of that account are shown at the top right of
+  the platform, where clicking shows the name, the sign-in email and the
+  sign-out button. The access session lasts up to 7 days and can be closed
+  at any time from that profile menu. If an email is no longer
+  authorized, access is cut off immediately, even if the session has not
+  expired.</p>
 
   <h3>Data stored locally</h3>
   <p>The projects, catalog, settings and datasheet PDF files that the user
@@ -336,15 +385,27 @@
   and read their projects in their own Google Drive. This feature is entirely
   optional: without signing in, the platform works the same, 100% local.</p>
   <ul>
-    <li>Only Google's minimum <code>drive.file</code> permission is requested.
+    <li>Google's minimum <code>drive.file</code> permission is requested.
     With that permission, the platform can only see and manage the
     files and folders it creates itself, or that the user expressly opens
-    with it. It cannot read the rest of the user's Drive, nor
-    their email, nor other account data.</li>
+    with it; it cannot read the rest of the user's Drive. When connecting,
+    the account email is also requested (minimum identity) only to check
+    it matches the platform sign-in account: that same account is
+    suggested and, if the user connects a different one, they are warned
+    and it is used only if they confirm. Connecting Drive is not required
+    to enter the platform.</li>
     <li>Projects are stored in the user's own account, inside the
     <code>Moonlight-DesingTools/INST-ESP</code> folder, with one folder per
     project. Those files use the space in their account and are under their
     exclusive control.</li>
+    <li>Only if the user connects Drive, their platform settings
+    (parameters, theme and language) are stored in
+    <code>Moonlight-DesingTools/configs</code> and their device, equipment
+    and module catalogs in <code>Moonlight-DesingTools/catalog</code>, in
+    one file per user in each subfolder: they sync when signing in to Drive
+    and upload when changed, with a warning if both versions changed.
+    Without connecting Drive, settings and catalogs stay only in the
+    browser, just like projects.</li>
     <li>While the project dashboard is open, with no project open and Drive
     connected, the platform checks every 10 seconds for newer revisions to
     update each project's status. Uploading or downloading content between
@@ -364,7 +425,9 @@
 
   <h3>What we do not collect</h3>
   <ul>
-    <li>No personal data of any kind is collected.</li>
+    <li>Other than the email used to verify authorized access and the name
+    and profile photo shown in the platform itself, no personal data is
+    collected.</li>
     <li>There is no individual tracking, tracking cookies or advertising.
     Only anonymous, aggregated visit statistics are recorded, as
     described in the next section.</li>
@@ -393,6 +456,8 @@
 
   <h3>User control over their data</h3>
   <ul>
+    <li><strong>Close the access session:</strong> with the "Sign out"
+    button in the platform's top bar.</li>
     <li><strong>Disconnect Drive:</strong> from the platform itself, in
     Settings, the user can sign out of Google Drive; doing so
     revokes the permission and deletes the temporary pass stored in the
@@ -418,8 +483,8 @@
   <h2 class="part" id="terms">Terms of use</h2>
 
   <div class="summary">
-    <p>In short: it is a free calculation tool that runs in the
-    user's browser, with no server and no accounts of its own. It is used under the
+    <p>In short: it is a free calculation tool, with access restricted to
+    authorized users, that runs in the user's browser. It is used under the
     responsibility of whoever uses it, and its results are design support
     that must be verified by a responsible professional before building or
     installing.</p>
@@ -427,9 +492,9 @@
 
   <h3>Nature of the tool</h3>
   <p>Moonlight · Design Platform is a free web tool
-  supporting the design of special systems. It is not a service
-  with a server: there are no user accounts of its own, no central storage,
-  and no contractual service relationship between the platform owner
+  supporting the design of special systems. Access is only for authorized
+  users who sign in with their Google account; there is no central project
+  storage and no contractual service relationship between the platform owner
   and whoever uses it. All calculation and data storage
   happen in the user's browser or, if they choose, in their own
   Google Drive account, as described in the
