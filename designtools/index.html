@@ -1211,6 +1211,10 @@ const I18N_EXACT={
 "○ Sin sesión de Google Drive":"○ No Google Drive session",
 "↻ Actualizar lista de Drive":"↻ Refresh Drive list",
 "Cerrar sesión y revocar permiso":"Sign out and revoke permission",
+"Mantener sesión de Drive en este navegador":"Keep Drive session in this browser",
+"Al recargar la página, la conexión se restablece sola mientras tu sesión de Google lo permita. Si se apaga, el pase temporal no se guarda y habrá que conectar en cada visita.":"When the page reloads, the connection is restored on its own while your Google session allows it. If turned off, the temporary pass is not stored and you will need to connect on each visit.",
+"La sesión de Drive se mantendrá en este navegador.":"The Drive session will be kept in this browser.",
+"La sesión de Drive no se guardará en este navegador; se borró el pase guardado.":"The Drive session will not be stored in this browser; the stored pass was deleted.",
 "Google Drive (opcional)":"Google Drive (optional)",
 "Cada usuario puede iniciar sesión con su propia cuenta y guardar ahí sus proyectos.":"Each user can sign in with their own account and store their projects there.",
 "Los datos quedan en la cuenta de cada usuario, no en la de quien publica la plataforma, y sin iniciar sesión":"Data stays in each user's account, not in the account of whoever publishes the platform, and without signing in",
@@ -1232,7 +1236,7 @@ const I18N_EXACT={
 "y carpetas que ella misma crea (o que el usuario abre expresamente con ella). No puede leer el resto del Drive,":"and folders it creates itself (or that the user expressly opens with it). It cannot read the rest of Drive,",
 "ni el correo, ni otros datos de la cuenta.":"nor email, nor other account data.",
 "La contraseña nunca pasa por esta página: el inicio de sesión ocurre en la ventana de Google. El permiso":"The password never passes through this page: sign-in happens in Google's window. The temporary",
-"temporal vive solo en la memoria de la pestaña, caduca solo y se revoca al cerrar sesión; no se guarda en el":"permission lives only in the tab's memory, expires on its own and is revoked on sign-out; it is not stored in the",
+"temporal caduca solo, en alrededor de una hora, y se revoca al cerrar sesión. Con «Mantener sesión de Drive en este navegador» activado, ese pase temporal se guarda en el almacenamiento local de este navegador para restablecer la conexión al recargar y renovarlo en silencio mientras la sesión de Google lo permita; quien abra este navegador podría entrar conectado, por lo que en equipos compartidos conviene apagar la opción o cerrar sesión. Con la opción apagada, el pase vive solo en la memoria de la pestaña y no se guarda en el":"permission expires on its own, in about an hour, and is revoked on sign-out. With \u201cKeep Drive session in this browser\u201d on, that temporary pass is stored in this browser's local storage to restore the connection on reload and renew it silently while the Google session allows it; anyone opening this browser could come in connected, so on shared computers it is best to turn the option off or sign out. With the option off, the pass lives only in the tab's memory and is not stored in the",
 "navegador. Como la plataforma solo ve lo que ella crea, si ya existe una carpeta con el mismo nombre creada a mano,":"browser. Since the platform only sees what it creates, if a folder with the same name already exists created manually,",
 "puede crear la suya aparte: conviene dejar que la plataforma cree":"it may create its own separately: it is best to let the platform create",
 "la primera vez.":"the first time.",
@@ -2087,7 +2091,7 @@ function enhanceNumericInputs(root){
 /* ---------------- valores por defecto de referencia ---------------- */
 function defaultConfig(){return{
   theme:"moonlight", themeChosen:false, vInicial:20.4, vMin:16.0, loopCatalogSeeded:false,
-  googleDriveClientId:"", driveSyncBases:{},
+  googleDriveClientId:"", driveSyncBases:{}, driveKeepSession:true,
   resistencias:{
     "Genesis":{ "Riser":{10:1.26,12:2.5,14:2.5,16:4.9,18:6.5},
                 "Plenum":{10:1.26,12:1.6,14:2.5,16:4.2,18:6.5},
@@ -2545,10 +2549,13 @@ const GOOGLE_DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file";
 const DRIVE_ROOT_FOLDER="Moonlight-DesingTools";
 const DRIVE_INST_FOLDER="INST-ESP";
 const DRIVE_FOLDER_MIME="application/vnd.google-apps.folder";
+/* Pase temporal de Drive guardado en este navegador (solo si el
+   interruptor de Configuración está activado): token + expiración. */
+const DRIVE_SESSION_KEY="moonlight-drive-session";
 const driveState={busy:false,operationBusy:false,token:null,expiresAt:0,clientId:"",projects:[],
   rootFolderId:null,instFolderId:null,lastRefresh:null,lastCheck:null,error:"",
   localHashes:{},expiryTimer:null,pollTimer:null,pollInFlight:false,
-  pollFailures:0,pollError:"",checkToken:0};
+  pollFailures:0,pollError:"",checkToken:0,renewing:false,sessionGen:0};
 const project=()=>state.projects.find(p=>p.id===state.currentId)||null;
 const specialty=()=>{const p=project();return p?p.specialties[state.specIdx]||p.specialties[0]:null};
 let saveTimer=null;
@@ -4166,6 +4173,7 @@ function render(){
 function fieldSelector(el){
   if(!el||!el.dataset) return null;
   if(el.hasAttribute&&el.hasAttribute("data-search")) return "[data-search]";
+  if(el.hasAttribute&&el.hasAttribute("data-drive-keep-session")) return "[data-drive-keep-session]";
   if(el.dataset.bind) return el.tagName.toLowerCase()+'[data-bind="'+CSS.escape(el.dataset.bind)+'"]';
   if(el.dataset.bindConfig) return '[data-bind-config="'+CSS.escape(el.dataset.bindConfig)+'"]';
   if(el.dataset.bindConfigList) return '[data-bind-config-list="'+CSS.escape(el.dataset.bindConfigList)+'"]';
@@ -4399,6 +4407,20 @@ document.addEventListener("change",e=>{
       else{b.ancho=12;b.peralte=4}
     }
     autosave(); renderPreservingFocus();
+  }
+  if(el.hasAttribute&&el.hasAttribute("data-drive-keep-session")){
+    state.config.driveKeepSession=!!el.checked;
+    if(state.config.driveKeepSession){
+      persistDriveSession(); /* guarda el pase actual si hay sesión */
+      scheduleDriveExpiry();
+      toast("La sesión de Drive se mantendrá en este navegador.");
+    }else{
+      driveState.sessionGen++; /* descarta una renovación en curso */
+      forgetStoredDriveSession();
+      scheduleDriveExpiry();
+      toast("La sesión de Drive no se guardará en este navegador; se borró el pase guardado.");
+    }
+    autosave(); return;
   }
   if(el.dataset&&el.dataset.bindConfigList){
     /* Normalizar la lista en el propio campo, sin re-renderizar. */
@@ -4927,8 +4949,18 @@ async function sha256Hex(file){
    - Sin sesión, todo sigue local en IndexedDB.
    - Scope único: drive.file (solo archivos creados/abiertos por
      esta plataforma; no se ve el resto del Drive del usuario).
-   - El token vive solo en memoria: no se guarda en IndexedDB ni en
-     almacenamiento del navegador. En el dashboard se comprueban las
+   - Sesión persistente opcional (interruptor en Configuración,
+     activado por defecto): el token temporal y su expiración se
+     guardan en localStorage para sobrevivir recargas dentro de su
+     vigencia (~1 h) y, al cargar la página o al acercarse la
+     expiración, se intenta renovar en silencio con GIS
+     (prompt "none") si el usuario ya consintió y sigue con sesión
+     de Google; si la renovación silenciosa falla, se muestra el
+     botón de conectar normal, sin errores ruidosos. Con el
+     interruptor apagado no se guarda token (y se borra el
+     guardado): vive solo en memoria. Cerrar sesión borra el pase
+     guardado y revoca el permiso. Sin servidor ni refresh token.
+     En el dashboard se comprueban las
      revisiones cada 10 segundos; el contenido solo se sube o baja
      con acción manual y confirmación.
    - Estructura en la cuenta de cada usuario:
@@ -5174,6 +5206,10 @@ function driveConfigHTML(){
   (problem==="invalid"?'<div class="alert warn">El Client ID no tiene el formato esperado '+
     '(debe terminar en .apps.googleusercontent.com).</div>':"")+
   '<div class="toolbar" style="margin:8px 0 0">'+status+'<div class="spacer"></div>'+buttons+'</div>'+
+  '<label class="check-row"><input type="checkbox" data-drive-keep-session '+
+  (cfg.driveKeepSession!==false?"checked":"")+' />'+
+  '<span>Mantener sesión de Drive en este navegador'+
+  '<span class="hint" style="display:block">Al recargar la página, la conexión se restablece sola mientras tu sesión de Google lo permita. Si se apaga, el pase temporal no se guarda y habrá que conectar en cada visita.</span></span></label>'+
   (driveState.error?'<div class="alert bad">'+esc(driveState.error)+'</div>':"")+
   '<div class="alert info">Estructura que se crea en el Drive de cada usuario: '+
   '<b>'+esc(DRIVE_ROOT_FOLDER)+' / '+esc(DRIVE_INST_FOLDER)+' / carpeta por proyecto</b>, con el archivo .moon dentro y, '+
@@ -5183,7 +5219,7 @@ function driveConfigHTML(){
   'y carpetas que ella misma crea (o que el usuario abre expresamente con ella). No puede leer el resto del Drive, '+
   'ni el correo, ni otros datos de la cuenta.</p>'+
   '<p>La contraseña nunca pasa por esta página: el inicio de sesión ocurre en la ventana de Google. El permiso '+
-  'temporal vive solo en la memoria de la pestaña, caduca solo y se revoca al cerrar sesión; no se guarda en el '+
+  'temporal caduca solo, en alrededor de una hora, y se revoca al cerrar sesión. Con «Mantener sesión de Drive en este navegador» activado, ese pase temporal se guarda en el almacenamiento local de este navegador para restablecer la conexión al recargar y renovarlo en silencio mientras la sesión de Google lo permita; quien abra este navegador podría entrar conectado, por lo que en equipos compartidos conviene apagar la opción o cerrar sesión. Con la opción apagada, el pase vive solo en la memoria de la pestaña y no se guarda en el '+
   'navegador. Como la plataforma solo ve lo que ella crea, si ya existe una carpeta con el mismo nombre creada a mano, '+
   'puede crear la suya aparte: conviene dejar que la plataforma cree '+esc(DRIVE_ROOT_FOLDER)+' la primera vez.</p>'+
   '</div></details>'+
@@ -5284,12 +5320,16 @@ function oauthErrorMessage(err){
     return "Google rechazó la configuración de la aplicación. Revisa el Client ID y que el origen exacto de este sitio esté en los orígenes de JavaScript autorizados en Google Cloud.";
   return "No se pudo iniciar sesión con Google Drive. Inténtalo de nuevo; si persiste, revisa el Client ID y los orígenes autorizados en Google Cloud.";
 }
-async function requestDriveToken(selectAccount){
+async function requestDriveToken(promptMode){
   await loadGoogleIdentityServices();
   return new Promise((resolve,reject)=>{
     let settled=false;
     const ok=v=>{if(!settled){settled=true;resolve(v)}};
     const bad=e=>{if(!settled){settled=true;reject(e)}};
+    /* La renovación silenciosa no debe dejar la interfaz esperando:
+       si Google no responde en 20 s se cae al botón de conectar. */
+    if(promptMode==="none")
+      setTimeout(()=>bad(new Error("silent-timeout")),20000);
     try{
       const client=google.accounts.oauth2.initTokenClient({
         client_id:driveClientId(), scope:GOOGLE_DRIVE_SCOPE,
@@ -5299,18 +5339,164 @@ async function requestDriveToken(selectAccount){
         },
         error_callback:err=>bad(new Error(oauthErrorMessage(err||{})))
       });
-      client.requestAccessToken({prompt:selectAccount?"select_account":""});
+      client.requestAccessToken({prompt:promptMode||""});
     }catch(e){bad(new Error(oauthErrorMessage(e)))}
   });
 }
-function clearDriveSession(message){
+/* ---------- sesión persistente en este navegador ----------
+   Con el interruptor activado, el pase temporal (token + expiración,
+   ~1 h) se guarda en localStorage: al recargar se restablece sin
+   pedir reconectar y, vencido o por vencer, se renueva en silencio
+   con GIS (prompt "none") aprovechando el consentimiento previo y
+   la sesión de Google del navegador. Si la renovación silenciosa
+   falla, no hay errores ruidosos: queda el botón de conectar. El
+   registro guardado es también la prueba de que el usuario ya
+   consintió: sin registro no se intenta nada al cargar, y cerrar
+   sesión lo borra (y revoca), así que no hay reconexión sorpresa.
+   Con el interruptor apagado no se guarda token y se borra el
+   guardado. Sin servidor, sin refresh token, mismo drive.file. */
+function driveKeepSession(){return state.config.driveKeepSession!==false}
+function forgetStoredDriveSession(){
+  try{localStorage.removeItem(DRIVE_SESSION_KEY)}catch(e){}
+}
+function persistDriveSession(){
+  if(!driveKeepSession()){forgetStoredDriveSession();return}
+  if(!driveState.token) return;
+  try{localStorage.setItem(DRIVE_SESSION_KEY,JSON.stringify({
+    token:driveState.token,expiresAt:driveState.expiresAt,
+    clientId:driveState.clientId||driveClientId(),
+    scope:GOOGLE_DRIVE_SCOPE}))}catch(e){}
+}
+function readStoredDriveSession(){
+  try{
+    const raw=localStorage.getItem(DRIVE_SESSION_KEY);
+    if(!raw) return null;
+    const s=JSON.parse(raw);
+    if(!s||typeof s.token!=="string"||!s.token||
+       !isFinite(num(s.expiresAt))||s.scope!==GOOGLE_DRIVE_SCOPE) return null;
+    return s;
+  }catch(e){return null}
+}
+function applyDriveToken(token,expiresAt){
+  driveState.token=token;
+  driveState.clientId=driveClientId();
+  driveState.expiresAt=expiresAt;
+  driveState.error="";
+  persistDriveSession();
+  scheduleDriveExpiry();
+}
+function scheduleDriveExpiry(){
+  if(driveState.expiryTimer){clearTimeout(driveState.expiryTimer);driveState.expiryTimer=null}
+  const token=driveState.token;
+  if(!token) return;
+  const msLeft=driveState.expiresAt-Date.now();
+  if(driveKeepSession()){
+    /* Renovar en silencio un minuto antes de que caduque. */
+    driveState.expiryTimer=setTimeout(()=>{
+      if(driveState.token!==token) return;
+      renewDriveSessionSilently();
+    },Math.max(1000,msLeft-60000));
+  }else{
+    driveState.expiryTimer=setTimeout(()=>{
+      if(driveState.token!==token) return;
+      clearDriveSession("La sesión de Google Drive caducó. Vuelve a conectar para ver o mover proyectos de Drive; los locales no se afectan.");
+      if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
+    },Math.max(1000,msLeft-5000));
+  }
+}
+async function trySilentDriveToken(){
+  if(driveClientIdProblem()) return null;
+  try{
+    const resp=await requestDriveToken("none");
+    const granted=String(resp.scope||"");
+    if(granted&&!granted.split(/\s+/).includes(GOOGLE_DRIVE_SCOPE)) return null;
+    return resp;
+  }catch(e){return null}
+}
+async function renewDriveSessionSilently(){
+  if(driveState.renewing||!driveKeepSession()) return false;
+  driveState.renewing=true;
+  const gen=driveState.sessionGen, token=driveState.token;
+  try{
+    const resp=await trySilentDriveToken();
+    /* Se cerró sesión o se apagó el interruptor mientras tanto. */
+    if(gen!==driveState.sessionGen) return false;
+    if(resp){
+      applyDriveToken(resp.access_token,
+        Date.now()+Math.max(60,num(resp.expires_in)||3600)*1000);
+      return true;
+    }
+    /* Sin ruido: se deja caducar el pase actual y aparece el botón
+       de conectar; el registro guardado se conserva para reintentar
+       en silencio en la próxima carga. */
+    if(driveState.token===token){
+      const msLeft=driveState.expiresAt-Date.now()-5000;
+      if(msLeft>1000){
+        if(driveState.expiryTimer) clearTimeout(driveState.expiryTimer);
+        driveState.expiryTimer=setTimeout(()=>{
+          if(driveState.token!==token) return;
+          clearDriveSession("",{keepStored:true});
+          if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
+        },msLeft);
+      }else{
+        clearDriveSession("",{keepStored:true});
+        if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
+      }
+    }
+    return false;
+  }finally{driveState.renewing=false}
+}
+function clearDriveSession(message,opts){
   stopDrivePolling();
+  driveState.sessionGen++;
   driveState.token=null; driveState.expiresAt=0; driveState.clientId="";
   driveState.projects=[]; driveState.rootFolderId=null; driveState.instFolderId=null;
   driveState.lastRefresh=null; driveState.lastCheck=null;
   driveState.pollFailures=0; driveState.pollError="";
   if(driveState.expiryTimer){clearTimeout(driveState.expiryTimer);driveState.expiryTimer=null}
+  if(!(opts&&opts.keepStored)) forgetStoredDriveSession();
   if(message) driveState.error=message;
+}
+/* Al cargar la página: restablecer la sesión guardada, si la hay. */
+function restoreDriveSession(){
+  if(!driveKeepSession()){forgetStoredDriveSession();return}
+  if(driveClientIdProblem()) return;
+  const stored=readStoredDriveSession();
+  if(!stored) return;
+  if(stored.clientId!==driveClientId()){forgetStoredDriveSession();return}
+  const gen=driveState.sessionGen;
+  const loadList=async()=>{
+    try{await loadDriveProjects();driveState.pollError=""}
+    catch(err){
+      if(err.status!==401&&driveConnected())
+        driveState.pollError="No se pudo comprobar Drive; se reintentará automáticamente.";
+    }
+    if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
+  };
+  if(num(stored.expiresAt)>Date.now()+5000){
+    /* Pase vigente: conectado de inmediato, sin pasar por Google. */
+    applyDriveToken(stored.token,num(stored.expiresAt));
+    loadList();
+    return;
+  }
+  /* Pase vencido con consentimiento previo: renovar en silencio. */
+  driveState.busy=true;
+  (async()=>{
+    const resp=await trySilentDriveToken();
+    driveState.busy=false;
+    if(gen!==driveState.sessionGen||!driveKeepSession()){
+      if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
+      return;
+    }
+    if(resp){
+      applyDriveToken(resp.access_token,
+        Date.now()+Math.max(60,num(resp.expires_in)||3600)*1000);
+      await loadList();
+    }else if(state.view==="dashboard"||state.view==="config"){
+      /* Fallo silencioso: botón de conectar normal, sin errores. */
+      renderPreservingFocus();
+    }
+  })();
 }
 function openDriveConfigNotice(){
   const problem=driveClientIdProblem();
@@ -5332,20 +5518,12 @@ async function connectDrive(){
   if(driveClientIdProblem()){openDriveConfigNotice();return}
   driveState.busy=true; driveState.error=""; render();
   try{
-    const resp=await requestDriveToken(true);
+    const resp=await requestDriveToken("select_account");
     const granted=String(resp.scope||"");
     if(granted&&!granted.split(/\s+/).includes(GOOGLE_DRIVE_SCOPE))
       throw new Error("Google no concedió el permiso mínimo de Drive (drive.file), así que no se conectó la cuenta.");
-    driveState.token=resp.access_token;
-    driveState.clientId=driveClientId();
-    driveState.expiresAt=Date.now()+Math.max(60,num(resp.expires_in)||3600)*1000;
-    if(driveState.expiryTimer) clearTimeout(driveState.expiryTimer);
-    const token=driveState.token;
-    driveState.expiryTimer=setTimeout(()=>{
-      if(driveState.token!==token) return;
-      clearDriveSession("La sesión de Google Drive caducó. Vuelve a conectar para ver o mover proyectos de Drive; los locales no se afectan.");
-      if(state.view==="dashboard"||state.view==="config") renderPreservingFocus();
-    },Math.max(1000,driveState.expiresAt-Date.now()-5000));
+    applyDriveToken(resp.access_token,
+      Date.now()+Math.max(60,num(resp.expires_in)||3600)*1000);
     await loadDriveProjects();
     driveState.error="";
     toast("Google Drive conectado. Proyectos en "+DRIVE_ROOT_FOLDER+" / "+DRIVE_INST_FOLDER+".");
@@ -5359,7 +5537,8 @@ async function connectDrive(){
   }
 }
 async function disconnectDrive(showToast,renderAfter){
-  const token=driveState.token;
+  const stored=readStoredDriveSession();
+  const token=driveState.token||(stored&&stored.token)||null;
   clearDriveSession("");
   driveState.error="";
   if(token&&window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.revoke){
@@ -6942,9 +7121,11 @@ document.addEventListener("click",async e=>{
           const theme=state.config.theme, themeChosen=state.config.themeChosen;
           const googleDriveClientId=state.config.googleDriveClientId;
           const driveSyncBases=state.config.driveSyncBases;
+          const driveKeepSession=state.config.driveKeepSession;
           state.config=defaultConfig(); state.config.theme=theme; state.config.themeChosen=themeChosen;
           state.config.googleDriveClientId=googleDriveClientId;
           state.config.driveSyncBases=driveSyncBases||{};
+          state.config.driveKeepSession=driveKeepSession!==false;
           autosave(); render(); toast("Configuración restablecida.");
         }); break;
     case "storage-persist":{
@@ -7828,6 +8009,7 @@ if(LANG==="en"){applyI18n(document.querySelector(".topbar"));
       state.config.googleDriveClientId="";
     if(!state.config.driveSyncBases||typeof state.config.driveSyncBases!=="object"||
        Array.isArray(state.config.driveSyncBases)) state.config.driveSyncBases={};
+    state.config.driveKeepSession=state.config.driveKeepSession!==false;
     state.config.loopCatalogSeeded=true;
     await idbPut("config",Object.assign({id:"main"},clone(state.config)));
     if(!["moonlight","dark","muse","light"].includes(state.config.theme)) state.config.theme="moonlight";
@@ -7838,6 +8020,7 @@ if(LANG==="en"){applyI18n(document.querySelector(".topbar"));
       try{storageInfo.persisted=await navigator.storage.persist()}catch(e){}
     }
     state.loaded=true;
+    restoreDriveSession();
     render();
   }catch(err){
     console.error(err);
